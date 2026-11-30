@@ -1,62 +1,10 @@
 {
   "meta": {
     "version": "radar-candidates-v1",
-    "generatedAt": "2026-11-27T15:05:37.611Z",
+    "generatedAt": "2026-11-30T16:55:43.040Z",
     "notice": "La file ne contient que des nouveautés détectées mécaniquement. L'IA n'est jamais lancée automatiquement."
   },
   "items": [
-    {
-      "id": "60f3181c1e093f2e185e89328dad94b3c9ea3c8bb1b75c44e73208003eea7be0",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Ressources humaines",
-      "url": "https://www.yverdon-les-bains.ch/votre-commune/les-services-de-ladministration/ressources-humaines",
-      "detectedAt": "2026-10-26T11:07:49.511Z",
-      "publicationDate": null,
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : ressources humaines",
-      "status": "discarded",
-      "analyzedAt": "2026-10-29T08:15:07Z",
-      "analysis": {
-        "decision": "discard",
-        "category": "static-service-page",
-        "reason": "Page de présentation du service RH ; aucune acquisition ou nouveau besoin daté dans le candidat.",
-        "sourceVerification": "candidate-title-and-url-only",
-        "reviewedAt": "2026-10-29T08:15:07Z",
-        "sourceUrls": [
-          "https://www.yverdon-les-bains.ch/votre-commune/les-services-de-ladministration/ressources-humaines"
-        ]
-      }
-    },
-    {
-      "id": "adec4083f70642ba2b8a09b2b9f3c28acce16c785e1fe4f54adc63e47466756b",
-      "sourceId": "simap-romandie",
-      "sourceLabel": "simap.ch · marchés publics romands",
-      "municipality": "",
-      "bfsId": null,
-      "scopeLabel": "Marchés publics romands",
-      "title": "Umsetzung GEP Massnahmen, Kanalisationssanierung + Reinigung, Stadtteil 2 / Schlauchliner nicht begehbar",
-      "url": "https://www.simap.ch/fr/?search=29495c05-f8f9-4fe3-aa24-f2222b8c311d",
-      "detectedAt": "2026-10-28T11:21:07.873Z",
-      "publicationDate": "2026-10-28",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : rh",
-      "status": "discarded",
-      "analyzedAt": "2026-10-29T08:15:07Z",
-      "analysis": {
-        "decision": "discard",
-        "category": "outside-business-scope",
-        "reason": "Le titre décrit des travaux, équipements ou prestations sectorielles sans besoin ERP, GED, hébergement ou administration numérique Prime établi. La détection d’un mot-clé ne suffit pas à créer un signal.",
-        "sourceVerification": "candidate-title-and-url-only",
-        "reviewedAt": "2026-10-29T08:15:07Z",
-        "sourceUrls": [
-          "https://www.simap.ch/fr/?search=29495c05-f8f9-4fe3-aa24-f2222b8c311d"
-        ]
-      }
-    },
     {
       "id": "28ac2a79d4e1c9a10936993d7f38c2ea78f6a6cacbf99ad989e8d9a38b4c6258",
       "sourceId": "simap-romandie",
@@ -3091,6 +3039,36 @@
       "publicationDate": "2026-11-26",
       "bootstrapDays": null,
       "reason": "mot-clé déterministe : finance",
+      "status": "pending"
+    },
+    {
+      "id": "9124f61c789e4ed77953a5b20465d1d148a1a76c833f52c4555f62b15bdbe7b0",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Neue Geschäftsverwaltung",
+      "url": "https://www.simap.ch/fr/?search=e03f6c1b-fe3c-43d9-b922-4a9977e72aa5",
+      "detectedAt": "2026-11-30T16:55:37.919Z",
+      "publicationDate": "2026-11-30",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : gestion",
+      "status": "pending"
+    },
+    {
+      "id": "728337c5f344f23303d9c86733aac7044277b74eeec9d82e22dfa8c1b6bdea25",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Versicherungen: Zusatzversicherung zur obligatorischen Gebäudeversicherung",
+      "url": "https://www.simap.ch/fr/?search=7fc95053-a7d7-4925-90df-33f27228ad7d",
+      "detectedAt": "2026-11-30T16:55:37.919Z",
+      "publicationDate": "2026-11-29",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : erp",
       "status": "pending"
     }
   ]
