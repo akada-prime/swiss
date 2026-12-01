@@ -1,114 +1,10 @@
 {
   "meta": {
     "version": "radar-candidates-v1",
-    "generatedAt": "2026-11-30T16:55:43.040Z",
+    "generatedAt": "2026-12-01T23:53:21.405Z",
     "notice": "La file ne contient que des nouveautés détectées mécaniquement. L'IA n'est jamais lancée automatiquement."
   },
   "items": [
-    {
-      "id": "28ac2a79d4e1c9a10936993d7f38c2ea78f6a6cacbf99ad989e8d9a38b4c6258",
-      "sourceId": "simap-romandie",
-      "sourceLabel": "simap.ch · marchés publics romands",
-      "municipality": "",
-      "bfsId": null,
-      "scopeLabel": "Marchés publics romands",
-      "title": "AO : Vulgarisation protection des troupeaux / DGAV ",
-      "url": "https://www.simap.ch/fr/?search=382ec507-9fa8-48bd-9a08-c18c1f30efea",
-      "detectedAt": "2026-10-28T11:21:07.873Z",
-      "publicationDate": "2026-10-27",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : numérique",
-      "status": "discarded",
-      "analyzedAt": "2026-10-29T08:15:07Z",
-      "analysis": {
-        "decision": "discard",
-        "category": "outside-business-scope",
-        "reason": "Le titre décrit des travaux, équipements ou prestations sectorielles sans besoin ERP, GED, hébergement ou administration numérique Prime établi. La détection d’un mot-clé ne suffit pas à créer un signal.",
-        "sourceVerification": "candidate-title-and-url-only",
-        "reviewedAt": "2026-10-29T08:15:07Z",
-        "sourceUrls": [
-          "https://www.simap.ch/fr/?search=382ec507-9fa8-48bd-9a08-c18c1f30efea"
-        ]
-      }
-    },
-    {
-      "id": "b9ec5c4975216238cd3b081062c870605a97a582fe9884225170a3b06f8ca685",
-      "sourceId": "simap-romandie",
-      "sourceLabel": "simap.ch · marchés publics romands",
-      "municipality": "",
-      "bfsId": null,
-      "scopeLabel": "Marchés publics romands",
-      "title": "AO : Vulgarisation alpestre / DGAV ",
-      "url": "https://www.simap.ch/fr/?search=85592303-a4dd-4ad7-b76c-692eeeaf559d",
-      "detectedAt": "2026-10-28T11:21:07.873Z",
-      "publicationDate": "2026-10-27",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : numérique",
-      "status": "discarded",
-      "analyzedAt": "2026-10-29T08:15:07Z",
-      "analysis": {
-        "decision": "discard",
-        "category": "outside-business-scope",
-        "reason": "Le titre décrit des travaux, équipements ou prestations sectorielles sans besoin ERP, GED, hébergement ou administration numérique Prime établi. La détection d’un mot-clé ne suffit pas à créer un signal.",
-        "sourceVerification": "candidate-title-and-url-only",
-        "reviewedAt": "2026-10-29T08:15:07Z",
-        "sourceUrls": [
-          "https://www.simap.ch/fr/?search=85592303-a4dd-4ad7-b76c-692eeeaf559d"
-        ]
-      }
-    },
-    {
-      "id": "8f5f4e4da35b40eddb3b20f9a17710bd45998bea080db7be2fd3bb99945a65d5",
-      "sourceId": "simap-romandie",
-      "sourceLabel": "simap.ch · marchés publics romands",
-      "municipality": "",
-      "bfsId": null,
-      "scopeLabel": "Marchés publics romands",
-      "title": "AO : Plan climat économie alpestre / DGAV ",
-      "url": "https://www.simap.ch/fr/?search=5198c1b1-0e3d-40ff-ad46-a0d7cba3a488",
-      "detectedAt": "2026-10-28T11:21:07.873Z",
-      "publicationDate": "2026-10-27",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : numérique",
-      "status": "discarded",
-      "analyzedAt": "2026-10-29T08:15:07Z",
-      "analysis": {
-        "decision": "discard",
-        "category": "outside-business-scope",
-        "reason": "Le titre décrit des travaux, équipements ou prestations sectorielles sans besoin ERP, GED, hébergement ou administration numérique Prime établi. La détection d’un mot-clé ne suffit pas à créer un signal.",
-        "sourceVerification": "candidate-title-and-url-only",
-        "reviewedAt": "2026-10-29T08:15:07Z",
-        "sourceUrls": [
-          "https://www.simap.ch/fr/?search=5198c1b1-0e3d-40ff-ad46-a0d7cba3a488"
-        ]
-      }
-    },
-    {
-      "id": "472354585fa470683dd283af1d1089b751cd99289257ce968226b9c643d5652a",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Contrôle des habitants",
-      "url": "https://www.yverdon-les-bains.ch/votre-commune/les-services-de-ladministration/population-et-numerique/controle-des-habitants",
-      "detectedAt": "2026-10-28T11:21:10.124Z",
-      "publicationDate": null,
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : numérique",
-      "status": "discarded",
-      "analyzedAt": "2026-10-29T08:15:07Z",
-      "analysis": {
-        "decision": "discard",
-        "category": "static-service-page",
-        "reason": "Page du Contrôle des habitants ; le nom du service et le chemin population-et-numérique ne constituent pas un projet d’acquisition.",
-        "sourceVerification": "candidate-title-and-url-only",
-        "reviewedAt": "2026-10-29T08:15:07Z",
-        "sourceUrls": [
-          "https://www.yverdon-les-bains.ch/votre-commune/les-services-de-ladministration/population-et-numerique/controle-des-habitants"
-        ]
-      }
-    },
     {
       "id": "fedb07f3bf0e6dcd807d7b20566a9d3632c4d5655b10453172f7a24d9c7b4d19",
       "sourceId": "yverdon-preavis",
@@ -3069,6 +2965,66 @@
       "publicationDate": "2026-11-29",
       "bootstrapDays": null,
       "reason": "mot-clé déterministe : erp",
+      "status": "pending"
+    },
+    {
+      "id": "f9a47b264b755cdec148dbb89ff1aab647d7ad20dc84dffd1bc367bd75d6472a",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "EBP-671 Ersatz Endüberhitzer 3 für HHKW ",
+      "url": "https://www.simap.ch/fr/?search=00e20752-49e3-462b-bdbf-9f7610377a24",
+      "detectedAt": "2026-12-01T23:53:21.403Z",
+      "publicationDate": "2026-12-02",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : rh",
+      "status": "pending"
+    },
+    {
+      "id": "4b8aa17c7f93eabd11d20e3fece5c084881893426f69cb9aba9c5e0bfece16a3",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "AF30 Kameras und Videorekorder",
+      "url": "https://www.simap.ch/fr/?search=451d5b4f-6c9f-4657-83f6-8d089ca99213",
+      "detectedAt": "2026-12-01T23:53:21.403Z",
+      "publicationDate": "2026-12-02",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : finance",
+      "status": "pending"
+    },
+    {
+      "id": "ff594083d9513b497be4e33618d59372ab338c677fc90b358acfbd2ba1fc3390",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "IT-Beratungs- und Umsetzungsleistungen",
+      "url": "https://www.simap.ch/fr/?search=14b1170f-e013-4d6d-89b9-b4dcecc268d8",
+      "detectedAt": "2026-12-01T23:53:21.403Z",
+      "publicationDate": "2026-12-02",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : informatique",
+      "status": "pending"
+    },
+    {
+      "id": "b8eafd50e6f639a342f2324a8bb6213bbfa34f88778c01df75b5f9f0a35ad426",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Travaux d'installation électriques et informatique pour un nouveau bâtiment pour l'Université de Fribourg, situé à la Rue des Cliniques 15 à Fribourg. L'affectation de ce bâtiment est dédiée à la Faculté de Médecine. ",
+      "url": "https://www.simap.ch/fr/?search=93fd887b-b99e-46b3-932c-22ce0776395a",
+      "detectedAt": "2026-12-01T23:53:21.403Z",
+      "publicationDate": "2026-12-01",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : informatique",
       "status": "pending"
     }
   ]
