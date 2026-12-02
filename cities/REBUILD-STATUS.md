@@ -1263,3 +1263,21 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
   étapes anonymes et traduction DE contrôlés. Partage/copier vérifié avec
   données fictives. Six largeurs sans débordement ; quatre commandes sur une
   ligne dès 430 px, repli sur le Natel le plus étroit.
+
+## 2026-12-02 — Platinum retenu, argumentaire conservé
+
+- Le bloc LCM reste dépliable avec Gold comme avec Platinum. Platinum explique
+  les mises à jour annualisées, le support et la hotline inclus dans son forfait.
+- Gold est présenté comme alternative de périmètre : mises à jour annualisées,
+  support/hotline facturés séparément. Prix retenu, prix alternatif et écart
+  signé proviennent exclusivement des prix disponibles ; aucune économie
+  affichée comme telle si les montants ne la confirment pas.
+- Le comparatif vers Platinum reste disponible pour Gold. Une seule formule
+  est retenue ; la présentation ne modifie ni le choix ni les totaux du dossier.
+- Rendu FR/DE commun à l'aperçu interne, au lien client et aux deux PDF. Cache
+  du renderer et de ses entrées actualisé : 20261202-lcm-platinum-r1.
+  Compteur dynamique préservé, fallback attendu 730 après actualisations Radar.
+- Validation : 16 tests ciblés de présentation/PDF réussis, dont le comparatif
+  Platinum → Gold avec écart négatif, prix manquants, zéro, égalité, dérogations
+  et traduction DE. Ouverture/repliage et six largeurs vérifiés en navigateur,
+  sans débordement ; texte DE et version papier claire contrôlés.
