@@ -2,7 +2,7 @@ import {documentDate,formattedOfferDate} from './offer/document-data.js?v=202611
 import { frenchTypography } from './core/french-typography.js?v=20261028-offer-polish-r1';
 import { bindOfferScope } from './offer/interactions.js';
 // Standalone, read-only presentation. No editor session, catalog, internal app or margins.
-import { offerHero, offerBanner, offerFigures, offerIdentity, offerMap, offerScope, offerLcm, offerHosting, offerServices, offerBreakdown, offerOptions, offerPublisherBilling, offerContacts } from './offer/presentation.js?v=20261119-annual-left-r2';
+import { offerHero, offerBanner, offerFigures, offerIdentity, offerMap, offerScope, offerLcm, offerHosting, offerServices, offerBreakdown, offerOptions, offerPublisherBilling, offerContacts } from './offer/presentation.js?v=20261202-lcm-platinum-r1';
 import { communeCoat } from './chiffrage/coats.js?v=20261119-annual-left-r2';
 import { offerPriceGroups, annualOfferBudget } from './chiffrage/commercial-breakdown.js?v=20261119-annual-left-r2';
 

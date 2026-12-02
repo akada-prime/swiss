@@ -25,7 +25,7 @@ test('scope renders supplied themes without exposing other properties; LCM remai
  assert.match(result,/abacus-wordmark\.png/);
  assert.doesNotMatch(result,/secret|999/);
  assert.match(offerLcm('Gold',label),/<details[\s\S]*remplace Gold[\s\S]*<\/details>/);
- assert.doesNotMatch(offerLcm('Platinum',label),/<details/);
+ assert.match(offerLcm('Platinum',label),/<details[\s\S]*Ce que comprend Platinum[\s\S]*Ceci inclut[\s\S]*remplace Platinum[\s\S]*<\/details>/);
  assert.equal(offerLcm(null,label),'');
 });
 
@@ -145,6 +145,31 @@ test('Platinum shows annual price and replacement delta, with no invented fallba
  assert.match(html,/sans cumul/);
  assert.doesNotMatch(offerLcm('Gold',label,{money}),/CHF/);
  assert.match(offerLcm('Gold',label,{money,prices:{gold:0,platinum:0}}),/même prix annuel/);
+});
+
+test('retained Platinum explains included services and offers Gold with a signed replacement delta',()=>{
+ const prices=Object.freeze({gold:100,platinum:150});
+ const html=offerLcm('Platinum',label,{money,prices});
+ assert.match(html,/Ce que comprend Platinum/);
+ assert.match(html,/Ceci inclut les mises à jour annualisées, le support et la hotline/);
+ assert.match(html,/Platinum inclus dans votre offre · 150 CHF/);
+ assert.match(html,/Une alternative moins chère : Gold/);
+ assert.match(html,/Gold · 100 CHF/);assert.match(html,/−50 CHF/);
+ assert.match(html,/support et la hotline ne sont pas inclus[\s\S]*facturés séparément/);
+ assert.match(html,/remplace Platinum, sans cumul/);
+ assert.doesNotMatch(html,/Envie de découvrir Platinum|<details[^>]*open/);
+ for(const values of [undefined,{gold:100},{gold:-1,platinum:150},{gold:'100',platinum:150}]){
+  const missing=offerLcm('Platinum',label,{money,prices:values});
+  assert.doesNotMatch(missing,/CHF|moins chère|NaN|undefined/);
+  assert.match(missing,/facturés séparément/);
+ }
+ assert.match(offerLcm('Platinum',label,{money,prices:{gold:150,platinum:150}}),/même prix annuel/);
+ const higher=offerLcm('Platinum',label,{money,prices:{gold:200,platinum:150}});
+ assert.match(higher,/\+50 CHF/);assert.doesNotMatch(higher,/moins chère/);
+ const german=offerLcm('Platinum',(fr,de)=>de,{money,prices});
+ assert.match(german,/Das beinhaltet Platinum/);
+ assert.match(german,/günstigere Alternative: Gold/);
+ assert.match(german,/separat verrechnet/);assert.doesNotMatch(german,/Ceci inclut|facturés/);
 });
 
 test('public client signature remains compact, accessible and translated',()=>{
