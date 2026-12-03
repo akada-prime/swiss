@@ -1,107 +1,10 @@
 {
   "meta": {
     "version": "radar-candidates-v1",
-    "generatedAt": "2026-12-01T23:53:21.405Z",
+    "generatedAt": "2026-12-03T05:01:59.688Z",
     "notice": "La file ne contient que des nouveautés détectées mécaniquement. L'IA n'est jamais lancée automatiquement."
   },
   "items": [
-    {
-      "id": "fedb07f3bf0e6dcd807d7b20566a9d3632c4d5655b10453172f7a24d9c7b4d19",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Impôts et taxes",
-      "url": "https://www.yverdon-les-bains.ch/votre-commune/finances/impots",
-      "detectedAt": "2026-10-28T11:21:10.124Z",
-      "publicationDate": null,
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : finance",
-      "status": "discarded",
-      "analyzedAt": "2026-10-29T08:15:07Z",
-      "analysis": {
-        "decision": "discard",
-        "category": "static-service-page",
-        "reason": "Page d’information sur les impôts et taxes ; aucun projet logiciel établi dans le candidat.",
-        "sourceVerification": "candidate-title-and-url-only",
-        "reviewedAt": "2026-10-29T08:15:07Z",
-        "sourceUrls": [
-          "https://www.yverdon-les-bains.ch/votre-commune/finances/impots"
-        ]
-      }
-    },
-    {
-      "id": "1cc5ed6b260bbcea45a1deb5d9a7b1fa406c92603b4837bcd5a81291a52cc0e3",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Rénovation salle Omnisports des Isles",
-      "url": "https://www.yverdon-les-bains.ch/votre-commune/les-services-de-ladministration/batiments/gestion-immobiliere/renovation-salle-omnisports-des-isles",
-      "detectedAt": "2026-10-28T11:21:10.124Z",
-      "publicationDate": null,
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : gestion",
-      "status": "discarded",
-      "analyzedAt": "2026-10-29T08:15:07Z",
-      "analysis": {
-        "decision": "discard",
-        "category": "outside-business-scope",
-        "reason": "Page consacrée à la rénovation de la salle omnisports des Isles ; le chemin gestion-immobilière ne démontre pas un achat de logiciel.",
-        "sourceVerification": "candidate-title-and-url-only",
-        "reviewedAt": "2026-10-29T08:15:07Z",
-        "sourceUrls": [
-          "https://www.yverdon-les-bains.ch/votre-commune/les-services-de-ladministration/batiments/gestion-immobiliere/renovation-salle-omnisports-des-isles"
-        ]
-      }
-    },
-    {
-      "id": "67afd87d97cdfa18fb7aaa42185c8dd5499637e83b33da269396c4cd7bdd7b7c",
-      "sourceId": "simap-romandie",
-      "sourceLabel": "simap.ch · marchés publics romands",
-      "municipality": "",
-      "bfsId": null,
-      "scopeLabel": "Marchés publics romands",
-      "title": "Wartungs- und Supportleistungen für die Anwendung TaxPPEnc des Kantons Freiburg",
-      "url": "https://www.simap.ch/fr/?search=e7121246-64ed-4ac5-bbe5-a9ae343db9d9",
-      "detectedAt": "2026-10-29T11:31:22.405Z",
-      "publicationDate": "2026-10-29",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : informatique",
-      "status": "pending"
-    },
-    {
-      "id": "a283b84af225499675de2529be685d5b2352e86f536ca6b30ef3563ed0c4db76",
-      "sourceId": "simap-romandie",
-      "sourceLabel": "simap.ch · marchés publics romands",
-      "municipality": "",
-      "bfsId": null,
-      "scopeLabel": "Marchés publics romands",
-      "title": "Wartungs- und Supportleistungen für die Anwendung TaxPM/DiPMWeb des Kantons Freiburg",
-      "url": "https://www.simap.ch/fr/?search=8bc20a0d-dbe4-400e-8846-4f5fc2a39afe",
-      "detectedAt": "2026-10-29T11:31:22.405Z",
-      "publicationDate": "2026-10-29",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : informatique",
-      "status": "pending"
-    },
-    {
-      "id": "685661020faed9464edd4a0eb0f3afaa4374c955987ff5ee64909b57a2cb4ee6",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Rénovation du Château, étapes 29 à 30",
-      "url": "https://www.yverdon-les-bains.ch/votre-commune/les-services-de-ladministration/batiments/gestion-immobiliere/renovation-du-chateau",
-      "detectedAt": "2026-10-30T11:24:12.608Z",
-      "publicationDate": null,
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : gestion",
-      "status": "pending"
-    },
     {
       "id": "10c0f66b63ea3208acdd6c6fc0e0eb05cc0672f1627175ab72fdf55230d7b0e9",
       "sourceId": "yverdon-preavis",
@@ -3025,6 +2928,81 @@
       "publicationDate": "2026-12-01",
       "bootstrapDays": null,
       "reason": "mot-clé déterministe : informatique",
+      "status": "pending"
+    },
+    {
+      "id": "3c3fcc887c93d578b898024f8cadb49bbf6f8eee40af82e7ba6077e6adf48d91",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Mise à jour, recalage, mise en œuvre des scénarios et gestion du Modèle Multimodal Transfrontalier (MMT 4.0) du Grand Genève",
+      "url": "https://www.simap.ch/fr/?search=3ee6eabd-f262-4dc8-bd6d-01e08295ee15",
+      "detectedAt": "2026-12-03T05:01:55.407Z",
+      "publicationDate": "2026-12-03",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : gestion",
+      "status": "pending"
+    },
+    {
+      "id": "9705f595c09642bc705566600acbee83a03af2bdd2ac29a3994c8ef3b35bc18a",
+      "sourceId": "gland-preavis",
+      "sourceLabel": "Gland · rapports et préavis 2026",
+      "municipality": "Gland",
+      "bfsId": 5721,
+      "scopeLabel": "",
+      "title": "Rapport de la Commission des finances",
+      "url": "https://www.gland.ch/fileadmin/documents/pdf/Conseil_communal/2026-2031/rapports_commissions/PREAVIS_10_RAPPORT_COM_FIN.pdf",
+      "detectedAt": "2026-12-03T05:01:57.393Z",
+      "publicationDate": null,
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : finance",
+      "status": "pending"
+    },
+    {
+      "id": "28714d0f7e09803cfc64c161e52eb1b70e7c8037998d1beea8c4003fbf030eb1",
+      "sourceId": "gland-preavis",
+      "sourceLabel": "Gland · rapports et préavis 2026",
+      "municipality": "Gland",
+      "bfsId": 5721,
+      "scopeLabel": "",
+      "title": "Rapport de la Commission des finances",
+      "url": "https://www.gland.ch/fileadmin/documents/pdf/Conseil_communal/2026-2031/rapports_commissions/PREAVIS_9_RAPPORT_COM_FIN.pdf",
+      "detectedAt": "2026-12-03T05:01:57.393Z",
+      "publicationDate": null,
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : finance",
+      "status": "pending"
+    },
+    {
+      "id": "e4b6163bde82c54d6e6135c68c5f2f375e853020be699227916136a6e89909d4",
+      "sourceId": "gland-preavis",
+      "sourceLabel": "Gland · rapports et préavis 2026",
+      "municipality": "Gland",
+      "bfsId": 5721,
+      "scopeLabel": "",
+      "title": "Rapport de la Commission des finances",
+      "url": "https://www.gland.ch/fileadmin/documents/pdf/Conseil_communal/2026-2031/rapports_commissions/PREAVIS_8_RAPPORT_COM_FIN.pdf",
+      "detectedAt": "2026-12-03T05:01:57.393Z",
+      "publicationDate": null,
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : finance",
+      "status": "pending"
+    },
+    {
+      "id": "48e7af877cbaf349df95c8e00cbbd9acdcd92d691a1d37c0755874999cc06742",
+      "sourceId": "gland-preavis",
+      "sourceLabel": "Gland · rapports et préavis 2026",
+      "municipality": "Gland",
+      "bfsId": 5721,
+      "scopeLabel": "",
+      "title": "Rapport de la Commission des finances",
+      "url": "https://www.gland.ch/fileadmin/documents/pdf/Conseil_communal/2026-2031/rapports_commissions/PREAVIS_7_RAPPORT_COM_FIN.pdf",
+      "detectedAt": "2026-12-03T05:01:57.393Z",
+      "publicationDate": null,
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : finance",
       "status": "pending"
     }
   ]
