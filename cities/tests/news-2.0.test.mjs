@@ -227,8 +227,8 @@ test('commune refresh confirms fast updates on desktop and Natel', async () => {
   const data = await read('app/prime-communes-data-1.5.js');
   const css = await read('app/styles/foundation.css');
   assert.match(runtime, /loadData\(manual=false\)/);
-  assert.match(runtime, /t\('common\.upToDate'/);
-  assert.match(runtime, /sync\.dataset\.state='success'/);
+  assert.match(runtime, /window\.PrimeCommunesData\.reload\(manual\)/);
+  assert.match(data, /result\.source === 'base live' \? 'success' : 'fallback'/);
   assert.match(runtime, /\$\('syncReload'\)\.onclick=\(\)=>loadData\(true\)/);
   assert.match(data, /async function reload\(manual = false\)/);
   assert.match(data, /reload\(true\)\.catch/);

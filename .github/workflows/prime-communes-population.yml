@@ -1,0 +1,57 @@
+name: Prime Communes Population
+
+on:
+  schedule:
+    - cron: '43 5 * * 1-5'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/prime-communes-population.yml
+      - cities/scripts/population-sync.mjs
+      - cities/app/core/population.js
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: prime-communes-population
+  cancel-in-progress: false
+
+jobs:
+  population:
+    name: Official OFS population reference
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cities
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refresh and reconcile official STATPOP reference
+        run: node scripts/population-sync.mjs
+      - name: Verify population and export invariants
+        run: node --test tests/population-reference.test.mjs
+      - name: Persist only the validated demographic reference
+        run: |
+          if git diff --quiet -- public/data/population-statpop.json; then
+            echo "Official population unchanged."
+            exit 0
+          fi
+          git config user.name "Prime Communes Population"
+          git config user.email "population@primetechnologies.ch"
+          git add public/data/population-statpop.json
+          git commit -m "Population: refresh validated OFS STATPOP reference"
+          git pull --rebase
+          git push
+      - name: Publish the current validated reference if Pages is behind
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit')
+          if [ "$latest" != "$(git rev-parse HEAD)" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi

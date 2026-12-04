@@ -5,10 +5,12 @@ on:
     paths:
       - 'cities/**'
       - '.github/workflows/prime-communes-stabilization.yml'
+      - '.github/workflows/prime-communes-population.yml'
   pull_request:
     paths:
       - 'cities/**'
       - '.github/workflows/prime-communes-stabilization.yml'
+      - '.github/workflows/prime-communes-population.yml'
 
 jobs:
   contract:

@@ -9,8 +9,10 @@ lu avant toute modification structurelle.
 
 - Les six vues restent `Communes`, `Carte`, `Stats`, `Radar!`, `Histoires` et
   `Roadmap`, avec les mêmes URL et deep-links.
-- Les données live restent lues depuis `public."GemeindeAktuell"`; le fallback
-  local reste `public/data/municipalities-v4.json`.
+- Les profils et livraisons live restent lus depuis `public."GemeindeAktuell"`; le fallback
+  local reste `public/data/municipalities-v4.json`. La population officielle est jointe
+  avant publication depuis `population-statpop.json`, sans fallback démographique Delimo
+  (voir [`population-reference.md`](population-reference.md)).
 - Les données métier de `public/data/`, le schéma Supabase et les migrations ne
   sont pas une zone d'extension visuelle ou frontend.
 - Desktop et Natel sont deux dispositions du même produit, pas deux thèmes.
