@@ -51,46 +51,15 @@ function communeSearchMeta(x,query){
 }
 const SUPABASE_URL='https://ozdvmllgxduzquiujcbg.supabase.co',SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im96ZHZtbGxneGR1enF1aXVqY2JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NzkwNTIsImV4cCI6MjEwMzE1NTA1Mn0.mVT0_dqcpAzb3QxmC5xDmB8bq7RZrpDd5dpvnGKPaTw';
 const decodeEntities=value=>{const node=document.createElement('textarea');node.innerHTML=String(value??'');return node.value};
-function applyData(data,source){
-  lastReferenceDate=data.meta.referenceDate;
-  lastDataSource=source;
-  all=data.municipalities.map(x=>{const products=[...(x.products??[])];if(Number(x.id)===2206&&!products.includes('Clever.Tax'))products.push('Clever.Tax');const explicitPrime=x.primeClient??x.prime_client,isPrime=explicitPrime==null?Boolean(x.isPrime||x.integrator==='Prime'||(x.canton==='GE'&&products.includes('eAdmin'))):Boolean(explicitPrime);const erp=Object.prototype.hasOwnProperty.call(x,'erp')?(x.erp||''):(ERP_BY_METIER[x.software]||'');return{...x,name:decodeEntities(x.name),district:decodeEntities(x.district),comment:decodeEntities(x.comment),products,isPrime,primeClient:isPrime,erp}});
-  $('population').textContent=fmt.format(data.meta.expectedPopulation);$('communeCount').textContent=fmt.format(data.meta.municipalityCount);$('headerCommuneCount').textContent=fmt.format(data.meta.municipalityCount);
-  const over=all.filter(x=>x.expectedPopulation>=10000),prime=all.filter(x=>x.isPrime),issues=all.filter(x=>x.deliveryStatus!=='accepted');
-  const overPop=over.reduce((s,x)=>s+x.expectedPopulation,0);$('over10k').textContent=over.length;$('over10kPop').textContent=fmt.format(overPop);$('over10kShare').textContent=pct.format(over.length/all.length*100)+'%';$('over10kPopShare').textContent=pct.format(overPop/data.meta.expectedPopulation*100)+'%';$('prime').textContent=prime.length;$('primePop').textContent=fmt.format(prime.reduce((s,x)=>s+x.expectedPopulation,0));$('issues').textContent=issues.length;
-  $('canton').innerHTML='<option value="Tous">'+t('common.all')+'</option>';fill('canton',[...new Set(all.map(x=>x.canton))].sort());
-  updateDistrictOptions();
-  const solutions=[...new Map(all.filter(x=>x.integrator||x.software).map(x=>{const value=(x.integrator||'')+'|||'+(x.software||''),label=(x.integrator||t('common.empty'))+' | '+(x.software||'—');return[value,{value,label}]})).values()].sort((a,b)=>a.label.localeCompare(b.label,'fr-CH',{sensitivity:'base'}));
-  $('solution').innerHTML='<option value="Tous">'+t('common.allFeminine')+'</option>'+solutions.map(x=>`<option value="${esc(x.value)}">${esc(x.label)}</option>`).join('');
-  const products=[...new Set(all.flatMap(x=>x.products||[]))].sort((a,b)=>a.localeCompare(b,'fr-CH',{sensitivity:'base'}));$('mapProduct').innerHTML=products.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if(products.includes(mapProduct))$('mapProduct').value=mapProduct;
-  updateStatsScopeOptions();$('syncText').textContent=t('common.dataAt',{date:date(new Date(data.meta.referenceDate+'T00:00:00')),source:t(source==='base live'?'common.sourceLive':'common.sourceLocal')});render();renderStats();if(mapGeometry)renderMap();
+function applyData(){
+  throw new Error('Demographic normalization must run through PrimeCommunesData.');
 }
 function mapDb(x){return{id:x.bfs_id,name:x.name,canton:x.canton,market:x.market,districtCode:x.bezirk_code??'',district:x.bezirk??'',expectedPopulation:x.expected_population??0,receivedPopulation:x.received_population,receivedOn:x.received_on??'',comment:x.comment??'',echVersion:x.ech_version??'',missingEwid:x.missing_ewid,ewidErrorRate:x.ewid_error_rate,deliveryStatus:x.delivery_status??'unknown',software:x.software??'',integrator:x.integrator??'',primeClient:x.prime_client,erp:x.erp??'',salesStatus:x.sales_status??'none',notes:x.notes??'',products:x.products??[]}}
 async function loadData(manual=false){
-  const isManual=manual===true,started=performance.now(),sync=$('syncReload');
-  if(sync){sync.dataset.state='loading';sync.disabled=true}
-  $('syncText').textContent=t('common.refreshing');
-  try{
-    const rows=[];for(let from=0;;from+=1000){const r=await fetch(SUPABASE_URL+'/rest/v1/GemeindeAktuell?select=*&order=bfs_id',{headers:{apikey:SUPABASE_KEY,Range:from+'-'+(from+999)},cache:'no-store'});if(!r.ok)throw new Error('Supabase '+r.status);const page=await r.json();rows.push(...page);if(page.length<1000)break}
-    const municipalities=rows.map(mapDb),referenceDate=rows.find(x=>x.reference_date)?.reference_date??'2026-06-30';applyData({meta:{referenceDate,municipalityCount:municipalities.length,expectedPopulation:municipalities.reduce((s,x)=>s+x.expectedPopulation,0)},municipalities},'base live');
-    if(isManual){
-      const seconds=Math.max(.1,(performance.now()-started)/1000).toFixed(1).replace('.',',');
-      sync.dataset.state='success';
-      $('syncText').textContent=t('common.upToDate',{count:fmt.format(municipalities.length),seconds});
-    }else sync.dataset.state='ready';
-  }catch(e){
-    try{
-      const r=await fetch('public/data/municipalities-v4.json');const fallback=await r.json();applyData(fallback,'copie locale');
-      if(isManual){sync.dataset.state='fallback';$('syncText').textContent=t('common.localCopy')}
-      else sync.dataset.state='ready';
-    }catch(fallbackError){
-      if(sync)sync.dataset.state='error';
-      $('syncText').textContent=t('common.errorLoading');
-      throw fallbackError;
-    }
-  }finally{if(sync)sync.disabled=false}
+  if (!window.PrimeCommunesData) throw new Error('PrimeCommunesData is not ready.');
+  return window.PrimeCommunesData.reload(manual);
 }
-loadData().catch(e=>{$('syncText').textContent=t('common.errorLoading');$('rows').innerHTML='<tr><td colspan="8">'+esc(e?.message||e)+'</td></tr>'});
+// app/main.js starts the canonical loader after every view has registered.
 function fill(id,values){values.forEach(v=>$(id).insertAdjacentHTML('beforeend',`<option>${esc(v)}</option>`))}
 function updateDistrictOptions(){const previous=$('district').value,canton=$('canton').value,active=districtsMode&&canton!=='Tous';$('districtFilter').hidden=!active;if(!active){$('district').value='';$('district').innerHTML='<option value="">'+t('common.allDistricts')+'</option>';return}const districts=[...new Map(all.filter(x=>x.districtCode&&x.canton===canton).map(x=>[x.districtCode,{code:x.districtCode,label:x.district}])).values()].sort((a,b)=>a.label.localeCompare(b.label,'fr-CH',{sensitivity:'base'}));$('district').innerHTML='<option value="">'+t('common.allDistricts')+'</option>'+districts.map(x=>`<option value="${esc(x.code)}">${esc(x.label)}</option>`).join('');if(districts.some(x=>x.code===previous))$('district').value=previous}
 function filtered(){

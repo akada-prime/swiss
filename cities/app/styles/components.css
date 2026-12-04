@@ -537,3 +537,5 @@ html.portrait-open,body.portrait-open{overflow:hidden}
 .beta-nav-tab{position:relative}
 .feature-beta-badge{position:absolute;right:4px;top:1px;padding:1px 4px;border:1px solid #c58a3c80;border-radius:999px;color:var(--skin-text);background:#9a64151f;font-size:8px;font-weight:750;line-height:1.1;letter-spacing:.04em}
 .feature-beta-note{color:var(--skin-secondary);font-size:14px}
+
+.population-reference-note{font-size:14px;line-height:1.5;color:var(--pc-table-secondary);margin:0 0 16px;overflow-wrap:anywhere}

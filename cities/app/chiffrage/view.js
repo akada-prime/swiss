@@ -1,3 +1,4 @@
+import {populationForQuote,populationReferenceText} from '../core/population.js?v=20261204-population-r1';
 import {cleanInnosolvCatalog} from './module-labels.js?v=20261119-dossier-date-r2';
 import {swissDate,validOfferDate} from '../offer/document-data.js?v=20261119-dossier-date-r2';
 import {dossierEditor,bindDossier} from './dossier-editor.js?v=20261119-dossier-date-r2';
@@ -316,17 +317,26 @@ function renderNew() {
   bindCommunePicker(root.querySelector('.chiffrage-commune-picker'), communes(), {option:communeOption,label:localLabel});
 }
 
+function populationContext() {
+  const row=communes().find(row=>Number(row.id)===Number(state.draft.bfs_id));
+  const ref=row?.populationReference;
+  if(!ref)return `<p class="chiffrage-warning">${localLabel('Population officielle indisponible : vérifiez les habitants retenus avant de finaliser.','Offizielle Bevölkerung nicht verfügbar: Einwohnerzahl vor Abschluss prüfen.')}</p>`;
+  const differs=state.draft.dimensions.population!==ref.value;
+  return `<p class="chiffrage-helper">${escape(populationReferenceText(ref,document.documentElement.lang))}</p>${differs?`<p class="chiffrage-warning">${localLabel('Population retenue dans ce dossier','In diesem Dossier verwendete Bevölkerung')} : ${number(state.draft.dimensions.population)} · ${localLabel('référence officielle actuelle','aktuelle offizielle Referenz')} : ${number(ref.value)}. ${localLabel('Vérifiez cet écart avant de finaliser ; le dossier conserve ses valeurs enregistrées.','Abweichung vor Abschluss prüfen; gespeicherte Werte bleiben erhalten.')}</p>`:''}`;
+}
+
 async function firstDraft(row) {
+  const population = populationForQuote(row);
   // A tab may have stayed open while a tariff version was activated.
   const active=await api('catalog');
   state.catalog=active.catalog;state.versions=active.active;state.activeVersions=active.active;state.activePrimeOptions=active.catalog?.parameters?.prime_options??[];
-  state.draft = { offer_date:swissDate(), bfs_id: Number(row.id), name: row.name, canton: row.canton,
+  state.draft = { population_reference:{...row.populationReference}, offer_date:swissDate(), bfs_id: Number(row.id), name: row.name, canton: row.canton,
     context: { integrator: row.integrator, software: row.software, erp: row.erp,
       hosting: row.hosting, notes: row.notes },
-    dimensions: { population: Number(row.expectedPopulation ?? 0),
-      licensedPopulation: licensedPopulation(Number(row.expectedPopulation ?? 0)),
-      meters: suggestedVolume(row.expectedPopulation), taxes: suggestedVolume(row.expectedPopulation),
-      employees: suggestedEmployees(row.expectedPopulation) },
+    dimensions: { population,
+      licensedPopulation: licensedPopulation(population),
+      meters: suggestedVolume(population), taxes: suggestedVolume(population),
+      employees: suggestedEmployees(population) },
     products: [], modules: [], moduleServices: [], services: [], primeLines: [],
     partners: [], pce: { finances: true, salaires: false, interfacePa: 0 },
     oracle: { full: 0, light: 0 }, sql: {}, lcm: {}, energy: false,
@@ -753,6 +763,7 @@ function composerSection() {
   return `<div class="chiffrage-composer">${dossierEditor(state.draft,state.teamContacts,{label:localLabel,locked:state.quoteStage===2})}<section class="chiffrage-section chiffrage-commune"><h2>${t('chiffrage.ui.projectDimensions')}</h2>
     <div class="chiffrage-grid chiffrage-volumes">${field('dimensions.population', state.draft.dimensions.population, t('chiffrage.population'))}${field('dimensions.meters', state.draft.dimensions.meters, t('chiffrage.meters'))}${field('dimensions.taxes', state.draft.dimensions.taxes, t('chiffrage.taxes'))}${field('dimensions.licensedPopulation', state.draft.dimensions.licensedPopulation ?? state.draft.dimensions.population, t('chiffrage.licensedPopulation'))}${field('sql.users', state.draft.sql.users ?? sqlUsers,t('chiffrage.sqlUsers'))}${field('dimensions.employees',state.draft.dimensions.employees,t('chiffrage.employees'))}${products.includes('abacus')?field('dimensions.portalUsers',portalUsers(state.draft.dimensions),localLabel('Utilisateurs du portail Abacus','Benutzer Abacus-Portal')):''}${products.includes('pce')?field('oracle.full',state.draft.oracle.full,t('chiffrage.oracleFull'))+field('oracle.light',state.draft.oracle.light,t('chiffrage.oracleLight')):''}</div>
 
+    ${populationContext()}
     ${products.includes('abacus')?`<p class="chiffrage-helper">${localLabel('Portail : moitié des collaborateurs proposée, arrondie au supérieur ; volume modifiable.','Portal: vorgeschlagen ist die halbe Mitarbeiterzahl, aufgerundet; Anzahl anpassbar.')}</p>`:''}
     <p class="chiffrage-helper">${localLabel('Collaborateurs estimés ; utilisateurs SQL et ERP à vérifier avec le client.','Mitarbeitende geschätzt; SQL- und ERP-Nutzer mit der Gemeinde prüfen.')}</p>
     <p class="chiffrage-helper" data-volume-suggestion>${t('chiffrage.volumeSuggested', { count: number(suggestedVolume(state.draft.dimensions.population)) })} <button type="button" class="chiffrage-inline" data-action="suggestVolumes">${t('chiffrage.useSuggestion')}</button></p>

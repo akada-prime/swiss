@@ -1,5 +1,19 @@
 # État de reprise — Prime Communes 2.0
 
+> **Population officielle et Matran · 04.12.2026.** La démographie était figée
+> dans l'import Delimo d'août 2026. Matran passe de 1'774 à 2'094 habitants
+> permanents STATPOP 2025 ; les 2'435 personnes livrées restent un diagnostic
+> séparé. Référence officielle unique pour les vues, le TSV et les nouveaux
+> dossiers, avec millésime visible, provenance sauvegardée et garde de fraîcheur.
+> Les dossiers enregistrés ne sont pas recalculés ; les écarts sont signalés.
+> Actualisation OFS planifiée, raccordement des mutations 2026, contrôle exact
+> des 2'110 communes et du total national 9'127'125, refus sans fallback Delimo.
+> 313 tests et build réussis ; six largeurs 360–2560 px sans débordement global,
+> sources FR/DE et portrait Matran contrôlés. L'accès aux tarifs privés n'était
+> pas configuré dans le preview local : aucun dossier réel créé pour la recette.
+> Compteur attendu #733 ; source et maintenance : docs/population-reference.md.
+
+
 > **Catalogue Prime commun · 18.11.2026.** Le classement par dossier est
 > remplacé par un tableau commun : groupes nommés et ordonnés, modules déplacés
 > entre groupes et dans un groupe, menus natifs et flèches en complément du

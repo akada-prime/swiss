@@ -1,3 +1,4 @@
+import {municipalityTsv} from './core/municipality-export.js?v=20261204-population-r1';
 import {t} from './core/i18n.js?v=20261119-roadmap-share-r1';
 (() => {
   'use strict';
@@ -461,36 +462,10 @@ import {t} from './core/i18n.js?v=20261119-roadmap-share-r1';
 
   // Export every matching row, with stable OFS identifiers and all live fields.
   byId('exportBtn').onclick = () => {
-    const fields = [
-      ['#', (_row, index) => index + 1],
-      ['Num OFS', row => row.id],
-      ['Nom', row => row.name],
-      ['Canton', row => row.canton],
-      ['Client', row => row.isPrime ? 'Oui' : 'Non'],
-      ['Population', row => row.expectedPopulation],
-      ['Marché', row => row.market],
-      ['District', row => row.district],
-      ['Intégrateur', row => row.integrator],
-      ['Métier', row => row.software],
-      ['ERP', row => row.erp],
-      ['Modules', row => (row.products || []).join(' | ')],
-      ['Hébergeur', row => row.hosting],
-      ['Notes', row => row.notes],
-      ['Statut OFS', row => row.deliveryStatus],
-      ['Population reçue', row => row.receivedPopulation],
-      ['Date de réception', row => row.receivedOn],
-      ['Erreur EWID', row => row.ewidErrorRate],
-      ['EWID manquants', row => row.missingEwid],
-      ['Version eCH', row => row.echVersion],
-      ['Commentaire OFS', row => row.comment]
-    ];
-    const cell = value => {
-      const text = String(value ?? '').replace(/[\t\r\n]+/g, ' ').trim();
-      return /^[=+@-]/.test(text) && typeof value === 'string' ? `'${text}` : text;
-    };
-    const lines = [fields.map(([label]) => label).join('\t'),
-      ...filtered().map((row, index) => fields.map(([, value]) => cell(value(row, index))).join('\t'))];
-    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/tab-separated-values;charset=utf-8' }));
+    let content;
+    try { content = municipalityTsv(filtered()); }
+    catch (error) { window.alert(error.message); return; }
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/tab-separated-values;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = 'communes.tsv';

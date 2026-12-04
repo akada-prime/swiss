@@ -1,3 +1,4 @@
+import {attachPopulationReference,populationReferenceText} from './core/population.js?v=20261204-population-r1';
 import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
 (() => {
   'use strict';
@@ -6,6 +7,7 @@ import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
   // One read-only source layer for every view. It owns transport, normalization,
   // language scopes and the shared data-ready event; views only consume rows.
   const LOCAL_FALLBACK = 'public/data/municipalities-v4.json';
+  const POPULATION_REFERENCE = 'public/data/population-statpop.json';
   const PAGE_SIZE = 1000;
   const FRENCH_MARKET = 'Welsch';
   const PRIME_INNOSOLV_SOFTWARE = new Set(['innosolvcity', 'innosolv']);
@@ -116,6 +118,8 @@ import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
   }
 
   function populateSharedUi(rows, meta, source) {
+    if (byId('populationReference')) byId('populationReference').textContent = populationReferenceText(meta?.populationReference, document.documentElement.lang);
+    if (byId('exportBtn')) byId('exportBtn').disabled = false;
     const expectedPopulation = Number(meta?.expectedPopulation ?? rows.reduce((sum, row) => sum + Number(row.expectedPopulation || 0), 0));
     const municipalityCount = Number(meta?.municipalityCount ?? rows.length);
     const over = rows.filter(row => row.expectedPopulation >= 10000);
@@ -162,11 +166,12 @@ import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
   }
 
   function applyPayload(data, source = 'base live') {
-    const rows = (data?.municipalities || []).map(normalizeMunicipality);
+    const rows = attachPopulationReference((data?.municipalities || []).map(normalizeMunicipality), data?.populationReference);
     const meta = {
       referenceDate: data?.meta?.referenceDate || '2026-06-30',
       municipalityCount: data?.meta?.municipalityCount ?? rows.length,
-      expectedPopulation: data?.meta?.expectedPopulation ?? rows.reduce((sum, row) => sum + Number(row.expectedPopulation || 0), 0)
+      expectedPopulation: rows.reduce((sum, row) => sum + row.population, 0),
+      populationReference: data.populationReference.meta
     };
 
     // `all` remains the temporary compatibility store for the 1.1 shell.
@@ -211,13 +216,20 @@ import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
   }
 
   async function load() {
+    // No Delimo/zero fallback is permitted for the demographic reference.
+    const referenceResponse = await fetch(POPULATION_REFERENCE, {cache:'no-store'});
+    if (!referenceResponse.ok) throw new Error('Population OFS indisponible / BFS-Bevölkerung nicht verfügbar.');
+    const populationReference = await referenceResponse.json();
+    let result;
     try {
-      return await fetchLive();
+      result = await fetchLive();
     } catch (liveError) {
       const response = await fetch(LOCAL_FALLBACK, { cache: 'no-store' });
       if (!response.ok) throw liveError;
-      return { data: await response.json(), source: 'copie locale' };
+      result = { data: await response.json(), source: 'copie locale' };
     }
+    result.data.populationReference = populationReference;
+    return result;
   }
 
   async function reload(manual = false) {
@@ -231,7 +243,7 @@ import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
     if (syncText) syncText.textContent = t('common.refreshing');
     try {
       const result = await load();
-      applyPayload(result.data, result.source);
+      applyData(result.data, result.source);
       if (syncButton) syncButton.dataset.state = manual
         ? (result.source === 'base live' ? 'success' : 'fallback')
         : 'ready';
@@ -244,9 +256,11 @@ import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
       return result;
     } catch (error) {
       if (syncButton) syncButton.dataset.state = 'error';
+      if (byId('exportBtn')) byId('exportBtn').disabled = true;
       if (syncText) syncText.textContent = t('common.errorLoading');
       const rowsNode = byId('rows');
       if (rowsNode) rowsNode.innerHTML = `<tr><td colspan="9">${String(error?.message || error)}</td></tr>`;
+      if (byId('populationReference')) byId('populationReference').textContent = String(error?.message || error);
       throw error;
     } finally {
       if (syncButton) syncButton.disabled = false;
@@ -277,6 +291,7 @@ import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
   document.addEventListener('prime-language-change', () => {
     if (!snapshot) return;
     const { meta, source } = snapshot;
+    if (byId('populationReference')) byId('populationReference').textContent = populationReferenceText(meta.populationReference, document.documentElement.lang);
     byId('syncText').textContent = t('common.dataAt', {
       date: date(new Date(`${meta.referenceDate}T00:00:00`)),
       source: t(source === 'base live' ? 'common.sourceLive' : 'common.sourceLocal')
@@ -299,18 +314,4 @@ import {t, number, date} from './core/i18n.js?v=20261119-roadmap-share-r1';
   // so it can leave the DOM before MapLibre retires the rest of the legacy controls.
   byId('mapProduct')?.remove();
 
-  // If the very first legacy request won the race before this file loaded,
-  // adopt its rows so 1.5 consumers still receive a canonical ready signal.
-  queueMicrotask(() => {
-    try {
-      if (!snapshot && Array.isArray(all) && all.length) {
-        const meta = {
-          referenceDate: '2026-06-30',
-          municipalityCount: all.length,
-          expectedPopulation: all.reduce((sum, row) => sum + Number(row.expectedPopulation || 0), 0)
-        };
-        publish(all, meta, 'base live');
-      }
-    } catch (_) {}
-  });
 })();

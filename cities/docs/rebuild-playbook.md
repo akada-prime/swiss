@@ -74,7 +74,8 @@ URL CDN immuable contenant le SHA exact du commit inspecté.
 - l'absence de débordement horizontal global ;
 - le plancher typographique et la hauteur des contrôles ;
 - le pied de page, son compteur d’évolution et le retour en haut ;
-- le chargement des 2 110 communes et les 175 résultats initiaux.
+- le chargement du registre complet et les résultats initiaux selon la référence
+  démographique courante (2 110 communes et 179 résultats pour STATPOP 2025).
 
 Sur Natel et desktop, parcourir réellement les six vues. Pour Communes et Carte,
 contrôler en plus les états suivants :

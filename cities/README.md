@@ -1,6 +1,6 @@
 # Prime Communes
 
-Observatoire interne du marché communal suisse de Prime Technologies, construit à partir des données publiques Delimo P99 de l’Office fédéral de la statistique et enrichi avec les informations marché Prime.
+Observatoire interne du marché communal suisse de Prime Technologies, construit à partir des populations officielles STATPOP et données de livraison Delimo P99 de l’Office fédéral de la statistique et enrichi avec les informations marché Prime.
 
 ## Version 1.1
 
@@ -72,3 +72,6 @@ La roadmap complète validée est conservée dans [`Prime-Communes-Roadmap.md`](
 ## Suite technique
 
 La 2.5 introduira notamment l’authentification professionnelle, les rôles/RLS, l’audit trail propre, la provenance, la collecte Web, les données commerciales plus sensibles et les futurs objets financiers. Les futurs produits restent extensibles via `Product` + `GemeindeProduct` ; les valeurs financières/LCM devront disposer d’un modèle dédié plutôt que d’être ajoutées comme colonnes improvisées au profil communal.
+
+La référence démographique est distincte des effectifs de livraison Delimo :
+voir [source, actualisation et garde de fraîcheur](docs/population-reference.md).

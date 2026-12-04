@@ -82,8 +82,8 @@ test('the early bootstrap applies skin and html lang before styles and the main 
   assert.match(css, /skins\.css/);
   assert.match(css, /settings\.css/);
   assert.match(modules, /core\/preferences\.js\?v=20261107-jura-r1/);
-  assert.match(modules, /core\/runtime\.js\?v=20261119-roadmap-share-r1/);
-  assert.match(modules, /prime-communes-data-1\.5\.js\?v=20261119-roadmap-share-r1/);
+  assert.match(modules, /core\/runtime\.js\?v=20261204-population-r1/);
+  assert.match(modules, /prime-communes-data-1\.5\.js\?v=20261204-population-r1/);
   assert.match(modules, /chiffrage\/view\.js\?v=[\w-]+/);
   assert.match(await read('app/chiffrage/view.js'),
     /\.\/calculate\.js\?v=20261116-software-target-r4/);
@@ -172,7 +172,6 @@ test('translating the canton label preserves the filter value and refreshes load
   const runtime = await read('app/core/runtime.js');
   const data = await read('app/prime-communes-data-1.5.js');
   assert.match(html, /<select id="canton"><option value="Tous">/);
-  assert.match(runtime, /\$\('canton'\)\.innerHTML='<option value="Tous">'/);
   assert.match(runtime, /\$\('canton'\)\.options\[0\]\.textContent=t\('common\.all'\)/);
   assert.match(data, /cantonSelect\.innerHTML = '<option value="Tous">'/);
   assert.match(data, /document\.addEventListener\('prime-language-change'/);
