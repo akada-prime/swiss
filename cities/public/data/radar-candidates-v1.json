@@ -1,55 +1,10 @@
 {
   "meta": {
     "version": "radar-candidates-v1",
-    "generatedAt": "2026-12-09T18:58:09.195Z",
+    "generatedAt": "2026-12-10T20:53:35.569Z",
     "notice": "La file ne contient que des nouveautés détectées mécaniquement. L'IA n'est jamais lancée automatiquement."
   },
   "items": [
-    {
-      "id": "e41ff5f60e3e01125f5da5df61f12304d7ebc1f1560b38c99c1f4d43b692648d",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "PR26.05PR",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Municipalite/Preavis/2026_preavis/PR26.05PR_Solution_informatique_SCI.pdf",
-      "detectedAt": "2026-11-05T13:13:13.306Z",
-      "publicationDate": "2026-02-26",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : informatique",
-      "status": "pending"
-    },
-    {
-      "id": "b2d94b2deec0870ee518d57b3d1b1d16b17f4e49eeb2999b101a8e35fd404208",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Rapport",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Conseil_communal/Rapports/2026_rapports/PR26.05RA_Solution_informatique_SCI.pdf",
-      "detectedAt": "2026-11-05T13:13:13.306Z",
-      "publicationDate": null,
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : informatique",
-      "status": "pending"
-    },
-    {
-      "id": "f7e566dc775e5f7ebdf861e70817ef27412c8d067f0b66b64b5ab315340250e3",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "la gestion de la Municipalité durant l'année 2024",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Municipalite/Preavis/2025_preavis/PR25.12PR_RapportGestion2024-Interactif.pdf",
-      "detectedAt": "2026-11-05T13:13:13.306Z",
-      "publicationDate": "2025-05-22",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : gestion",
-      "status": "pending"
-    },
     {
       "id": "f0d1d44652c1bbfd1d9489ecd1a31dc007c9a917e9ce40d245f03e03d5eed20c",
       "sourceId": "yverdon-preavis",
@@ -3003,6 +2958,51 @@
       "publicationDate": "2026-12-08",
       "bootstrapDays": null,
       "reason": "mot-clé déterministe : numérique",
+      "status": "pending"
+    },
+    {
+      "id": "89be4ccc997d509fdfaf7b74c894bd3ccfeafe17945cded5e3b4601fdea26ec8",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Programme PACTE   « Renforcer les capacités de gestion et de reporting financiers de l’EVAM et simplifier les mécanismes financiers avec le Canton »",
+      "url": "https://www.simap.ch/fr/?search=f76d9d2f-d05d-4e77-9bdd-4acbabc06a05",
+      "detectedAt": "2026-12-10T20:53:33.864Z",
+      "publicationDate": "2026-12-10",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : gestion",
+      "status": "pending"
+    },
+    {
+      "id": "f9f87a1fd51b1421171ed6950210656ae511ba04e9e3dfec9d7b370f38f4a30a",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Winkelried 6 – Lot CVC",
+      "url": "https://www.simap.ch/fr/?search=e8fd27c9-b04e-467d-9c63-b812f1e8997a",
+      "detectedAt": "2026-12-10T20:53:33.864Z",
+      "publicationDate": "2026-12-10",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : digital",
+      "status": "pending"
+    },
+    {
+      "id": "715a0deec00d9597460ad945ad61cb77f4210486161f22fa3c8385e4f246c1bd",
+      "sourceId": "gland-preavis",
+      "sourceLabel": "Gland · rapports et préavis 2026",
+      "municipality": "Gland",
+      "bfsId": 5721,
+      "scopeLabel": "",
+      "title": "Rapport de la Commission des finances",
+      "url": "https://www.gland.ch/fileadmin/documents/pdf/Conseil_communal/2026-2031/rapports_commissions/PREAVIS_11_RAPPORT_COM_FIN.pdf",
+      "detectedAt": "2026-12-10T20:53:35.565Z",
+      "publicationDate": null,
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : finance",
       "status": "pending"
     }
   ]
