@@ -78,3 +78,20 @@ test('options, included functions and commercial rates also use comparison colum
   assert.match(html,/class="rule-explanation"/);assert.match(html,/class="rule-provenance"/);
   assert.doesNotMatch(html,/<details class="rule-provenance" open/);
 });
+
+
+test('user licence references remain visible without replacing operational Oracle prices or population subscription rates',()=>{
+  const reference={
+    'PCE · Finance et salaires':{'Full · CHF HT':125,'RO · CHF HT':15,'Maintenance · % / an':17},
+    'Oracle':{'Full · CHF HT':230,'Light · CHF HT':23},
+    note:'Références documentaires ; base PA/PV à qualifier.'
+  };
+  const parameters={...catalog.parameters,user_license_references:reference};
+  const before=structuredClone(parameters);
+  const html=referenceResults({...catalog,parameters},l,{kind:'parameters',query:'user_license_references'});
+  assert.match(html,/références PCE et Oracle/);
+  assert.match(html,/125/);assert.match(html,/230/);assert.match(html,/PA\/PV/);
+  assert.deepEqual(parameters,before);
+  assert.deepEqual(parameters.oracle,catalog.parameters.oracle);
+  assert.ok(ruleArticles.find(row=>row.id==='P05').formula.includes('ne cumule pas'));
+});

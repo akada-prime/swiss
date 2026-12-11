@@ -72,3 +72,19 @@ paramètres imbriqués se regroupent sous des titres locaux, sans répéter le c
 Les noms de modules sont résolus depuis le catalogue privé déjà chargé.
 Les conditions supplémentaires, la formule et la provenance restent accessibles
 sous des replis distincts. Aucun changement de calcul ni de valeur tarifaire.
+
+
+## Références de licences par utilisateur · 11.12.2026
+
+`user_license_references` conserve les grilles unitaires PCE et Oracle dans le
+catalogue commercial protégé. Les montants ne sont pas inscrits dans le dépôt.
+La maintenance PCE des lignes de référence est explicitement calculée à partir
+du taux fourni ; elle ne s'ajoute pas à l'abonnement communal du moteur.
+L'article P05 distingue cette référence documentaire des formules opérationnelles.
+
+Le tarif catalogue, le coût net Prime et le prix client doivent être qualifiés
+avant toute transposition aux paramètres Oracle utilisés par le moteur ou aux
+coûts de marge. Une référence `reference_only` ne remplace donc pas `oracle`.
+La nouvelle version commerciale conserve les paramètres opérationnels à
+l'identique et laisse les dossiers/révisions existants attachés à leur version.
+La qualification des montants unitaires communiqués reste en attente de réponse.

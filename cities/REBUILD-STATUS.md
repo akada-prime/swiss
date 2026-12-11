@@ -1,5 +1,17 @@
 # État de reprise — Prime Communes 2.0
 
+> **Références PCE / Oracle · 11.12.2026.** Nouvelle grille documentaire dans
+> le catalogue commercial protégé `prime-license-references-20261211`, montants
+> unitaires et maintenances, sans prix réels dans le dépôt. Libellé dédié dans
+> les paramètres actifs et règle P05 : référence par utilisateur distincte de
+> l'abonnement communal, aucune remise ou conversion PA/PV implicite.
+> La base des montants communiqués (catalogue, PA net ou PV) reste à confirmer :
+> paramètres Oracle opérationnels et toutes les autres règles inchangés,
+> vérifiés par égalité JSON. Ancienne version et dossiers conservés.
+> 314 tests et build réussis ; lecture seule / non-substitution vérifiée.
+> Compteur attendu #737.
+
+
 > **Population officielle et Matran · 04.12.2026.** La démographie était figée
 > dans l'import Delimo d'août 2026. Matran passe de 1'774 à 2'094 habitants
 > permanents STATPOP 2025 ; les 2'435 personnes livrées restent un diagnostic
