@@ -1,7 +1,8 @@
-import { ruleArticles, catalogRules, matchingRules, referenceVersion } from './rules-reference.js?v=20261111-subscriptions-r1';
+import { ruleArticles, catalogRules, matchingRules, referenceVersion } from './rules-reference.js?v=20261211-license-references-r1';
 
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names = {
+  user_license_references:'Licences par utilisateur · références PCE et Oracle',
   publisher_rent:'Rent annuel éditeurs · PA et PV', pce:'ProConcept · méthode et coefficients',
   sql:'SQL Server · utilisateurs et cores', oracle:'Oracle · Full et Light', day_rate:'Tarif journalier',
   lcm:'LCM', service_presets:'Jours standards par module',

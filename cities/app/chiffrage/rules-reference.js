@@ -1,6 +1,6 @@
 // Global read-only rule dictionary. Generic formulas only; real values come from the authenticated catalog.
 // Editorial business text is authored in French; UI controls support FR/DE.
-export const referenceVersion = '2026-11-11.1';
+export const referenceVersion = '2026-12-11.1';
 export const ruleArticles = [
   {id:'L-ESS',chapter:'Licences éditeurs',title:'Abonnement facturé directement par l’éditeur',summary:'Le budget inclut l’abonnement, avec une facturation distincte de Prime.',formula:'Utilisateurs proposés = moitié des collaborateurs, arrondie au supérieur. Annuel = utilisateurs × prix mensuel privé × 12. PA = PV ; aucune remise de première année ni marge Prime sur cet abonnement.',code:'Décision Alex · 11.11.2026 ; calculate.js / monthly_per_user',origin:'alex',status:'confirmed',note:'Les tarifs sont versionnés dans le catalogue privé. Les anciens dossiers ne sont pas recalculés automatiquement.'},
   {
@@ -299,6 +299,17 @@ export const ruleArticles = [
     "origin": "code",
     "status": "review",
     "note": ""
+  },
+  {
+    "id": "P05",
+    "chapter": "ProConcept",
+    "title": "Licences par utilisateur et abonnement communal",
+    "summary": "Une référence de licence ne remplace pas la formule annuelle à la population.",
+    "formula": "Les licences PCE par utilisateur et leur maintenance sont conservées séparément dans user_license_references. Le calcul PCE annuel conserve sa méthode active ; il ne cumule pas cette maintenance avec l'abonnement communal. Un prix catalogue, un PA net et un PV client sont des bases distinctes : aucune remise revendeur ni conversion PA/PV implicite. Oracle reste calculé séparément selon les quantités Full et Light et les tarifs opérationnels du catalogue.",
+    "code": "calculate.js / calculatePce, calculateOracle, calculateQuote ; paramètres privés / user_license_references",
+    "origin": "code",
+    "status": "review",
+    "note": "Une référence documentaire sans base PA/PV confirmée ne modifie ni un prix opérationnel Oracle ni les coûts utilisés pour la marge."
   },
   {
     "id": "T01",
