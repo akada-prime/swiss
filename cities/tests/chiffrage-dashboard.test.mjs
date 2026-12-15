@@ -51,3 +51,22 @@ test('only explicitly supplied selected dossiers contribute to the dashboard and
  const empty=comparisonDashboard([]);assert.match(empty,/Coche les dossiers/);assert.doesNotMatch(empty,/comparison-kpis/);
  assert.equal(new Set(comparisonMetrics.map(row=>row.id)).size,comparisonMetrics.length);
 });
+
+
+test('quick comparison identifies the live reference, shows deltas and preserves won/lost archive reasons',()=>{
+ const a={...make(),isReference:true,live:true,dirty:true},b={...make(),id:'second',archived:true,archive_reason:'lost',result:{...make().result,summary:{investment:50000,annual:10000}}};
+ const html=comparisonDashboard([a,b]);
+ assert.match(html,/En un coup d’œil/);assert.match(html,/modifications non enregistrées/);assert.match(html,/Référence/);
+ assert.match(html,/Écart à la référence/);assert.match(html,/\+7000 CHF invest/);assert.match(html,/data-archive-reason="lost"/);assert.match(html,/On peut pas tout gagner/);
+ assert.match(html,/<details class="comparison-detail" data-disclosure-key="comparison-detail">/);
+ assert.equal(comparisonProject(a).source,'current_draft');
+ b.archive_reason='won';assert.match(comparisonDashboard([b]),/Flammes/);
+ b.archive_reason=null;assert.match(comparisonDashboard([b]),/Paske/);
+ b.archived=false;assert.doesNotMatch(comparisonDashboard([b]),/Flammes|Paske|On peut pas/);
+});
+
+
+test('a saved configuration reference label never turns a Kanban selection into a comparison baseline',()=>{
+ const first={...make(),reference:'Standard Prime'},second={...make(),id:'second',reference:'Standard Prime'};
+ const html=comparisonDashboard([first,second]);assert.doesNotMatch(html,/comparison-reference-badge|Écart à la référence/);
+});

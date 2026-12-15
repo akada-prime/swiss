@@ -1,6 +1,7 @@
-import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261215-workspace-r1';
-import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from '../offer/document.js?v=20261215-workspace-r1';
-import {offerFromDraft} from '../offer/projection.js?v=20261215-workspace-r1';
+import {archiveReason,archiveLabel,archiveReasonOptions,archiveReasons} from './archive.js?v=20261215-feedback-r1';
+import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261215-feedback-r1';
+import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from '../offer/document.js?v=20261215-feedback-r1';
+import {offerFromDraft} from '../offer/projection.js?v=20261215-feedback-r1';
 import {populationForQuote,populationReferenceText} from '../core/population.js?v=20261204-population-r1';
 import {cleanInnosolvCatalog} from './module-labels.js?v=20261119-dossier-date-r2';
 import {swissDate,validOfferDate} from '../offer/document-data.js?v=20261119-dossier-date-r2';
@@ -48,7 +49,7 @@ const state = { authenticated: false, loaded: false, catalog: null, versions: {}
   quotes: [], quote: null, draft: null, revision: null, title:'',
   board:{version:1,column_titles:defaultColumns},quoteStage:0,saveNumber:0,mode:'list', message: '', error: false, loading: null,
   pendingCommune: null, internal: false, dirty: false,
-  editorTab: 'composer', session: sessionStorage.getItem(sessionKey), comparison: [], comparisonCandidates:[], comparisonSearch:'', comparisonIncludeArchives:false, comparisonMetrics:[...defaultComparisonMetrics], comparisonUnit:'both', quoteArchived:false, map: null, mobileSummaryOpen: false };
+  editorTab: 'composer', session: sessionStorage.getItem(sessionKey), comparison: [], comparisonReference:null, comparisonCandidates:[], comparisonSearch:'', comparisonIncludeArchives:false, comparisonMetrics:[...defaultComparisonMetrics], comparisonUnit:'both', quoteArchived:false, quoteArchiveReason:null, map: null, mobileSummaryOpen: false };
 const money=value=>value==null?'—':`${number(Math.round(value),{minimumFractionDigits:0,maximumFractionDigits:0})} CHF`;
 const field = (key, value, label, { min = 0, step = 1 } = {}) =>
   `<label>${label}<input data-field="${key}" type="number" min="${min}" step="${step}" value="${escape(value ?? '')}"></label>`;
@@ -278,7 +279,7 @@ function renderList() {
 }
 
 let boardController;
-const boardSignature=board=>JSON.stringify([board.version,board.quotes.map(row=>[row.id,row.current_revision,row.save_number,row.title,row.workflow_stage,row.workflow_order,row.archived])]);
+const boardSignature=board=>JSON.stringify([board.version,board.quotes.map(row=>[row.id,row.current_revision,row.save_number,row.title,row.workflow_stage,row.workflow_order,row.archived,row.archive_reason])]);
 async function refreshBoard(){
  if(state.mode!=='list'||root.querySelector('dialog[open]'))return;
  const board=await api('board');if(state.mode!=='list'||root.querySelector('dialog[open]')||boardController?.busy||board.version<state.board.version)return;
@@ -352,7 +353,7 @@ async function firstDraft(row) {
   state.internal = false;
   state.quoteArchived = false;
   state.dirty = false;
-  state.comparison=[];state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
+  state.comparison=[];state.comparisonReference=null;state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
   const profile = referenceProfiles(state.catalog).find(row => row.default) ?? referenceProfiles(state.catalog)[0];
   if (profile) { state.draft.reference = {id:profile.id}; Object.assign(state.draft.pce,profile.pce_defaults ?? {});
     Object.assign(state.draft.oracle,profile.technical_defaults?.oracle ?? {}); }
@@ -925,7 +926,7 @@ function offerSection() {
   if(!data)return `<p class="chiffrage-warning">${localLabel('Complète les données du projet pour afficher l’aperçu.','Projektdaten ergänzen, um die Vorschau anzuzeigen.')}</p>`;
   return renderOfferDocument(data,{map:state.map,asset:assetUrl,label:localLabel,preview:true,
     formatNumber:value=>formatOfferNumber(value,document.documentElement.lang),
-    money:value=>formatOfferMoney(value,document.documentElement.lang)});
+    money:value=>formatOfferMoney(value,document.documentElement.lang),showHeading:false});
 }
 
 function variantName(row) {
@@ -959,9 +960,11 @@ function comparisonValue(value, row) {
   return escape(typeof value === 'number' ? number(value) : value);
 }
 function comparisonSection() {
-  const candidates=state.comparisonCandidates?.length?state.comparisonCandidates:state.quotes;
+  let candidates=state.comparisonCandidates?.length?state.comparisonCandidates:state.quotes;
+  const reference=state.comparisonReference;
+  if(reference){const row={id:reference.id,title:reference.title,commune_name:reference.input.name,population:reference.input.dimensions?.population,archived:reference.archived,archive_reason:reference.archive_reason};candidates=[row,...candidates.filter(item=>item.id!==row.id)];}
   const ids=new Set(state.comparison),selected=(state.comparisonData??[]).filter(row=>ids.has(row.id));
-  const picks=candidates.map(row=>`<label class="comparison-pick" data-comparison-candidate data-archived="${Boolean(row.archived)}" ${row.archived&&!state.comparisonIncludeArchives?'hidden':''}><input type="checkbox" data-compare="${escape(row.id)}" ${ids.has(row.id)?'checked':''} ${!ids.has(row.id)&&ids.size>=comparisonLimit?'disabled':''}><span><strong>${escape(row.title)}</strong><small>${escape(row.commune_name)} · ${number(row.population)} ${localLabel('habitants','Einwohner')}${row.archived?' · '+localLabel('Archivé','Archiviert'):''}</small></span></label>`).join('');
+  const picks=candidates.map(row=>`<label class="comparison-pick" data-comparison-candidate data-archived="${Boolean(row.archived)}" data-archive-reason="${archiveReason(row)??''}" ${row.archived&&!state.comparisonIncludeArchives?'hidden':''}><input type="checkbox" data-compare="${escape(row.id)}" ${ids.has(row.id)?'checked':''} ${!ids.has(row.id)&&ids.size>=comparisonLimit?'disabled':''}><span><strong>${escape(row.title)}</strong><small>${escape(row.commune_name)} · ${number(row.population)} ${localLabel('habitants','Einwohner')}${row.id===reference?.id?' · '+localLabel('Référence courante','Aktuelle Referenz'):''}${row.archived?' · '+archiveLabel(archiveReason(row),localLabel):''}</small></span></label>`).join('');
   return `<section class="chiffrage-compare"><div class="comparison-heading"><div><p class="chiffrage-kicker">${localLabel('Tes dossiers, ta sélection','Deine Dossiers, deine Auswahl')}</p><h2>${localLabel('Comparer les projets','Projekte vergleichen')}</h2><p class="chiffrage-helper">${localLabel('Choisis jusqu’à six dossiers, de la même commune ou d’autres communes. Rien n’est agrégé sans ta sélection.','Bis zu sechs Dossiers derselben oder verschiedener Gemeinden auswählen. Ohne Auswahl wird nichts zusammengefasst.')}</p></div><button class="chiffrage-button quiet" type="button" data-action="clearComparison">${localLabel('Vider la sélection','Auswahl leeren')}</button></div>
     <details class="comparison-selector" data-disclosure-key="comparison-selector" ${ids.size<2?'open':''}><summary>${localLabel('Choisir les dossiers','Dossiers auswählen')} · ${ids.size} / ${comparisonLimit}</summary><div class="comparison-select-filters"><label>${localLabel('Commune ou nom du dossier','Gemeinde oder Dossiername')}<input type="search" data-comparison-search value="${escape(state.comparisonSearch)}" placeholder="${localLabel('Rechercher…','Suchen…')}"></label><label class="comparison-include-archives"><input type="checkbox" data-comparison-archives ${state.comparisonIncludeArchives?'checked':''}>${localLabel('Inclure les archives','Archiv einbeziehen')}</label></div><div class="comparison-picks" data-comparison-candidates>${picks||`<p>${localLabel('Aucun dossier disponible.','Kein Dossier verfügbar.')}</p>`}</div></details>
     ${comparisonDashboard(selected,{label:localLabel,number,metrics:state.comparisonMetrics,mode:state.comparisonUnit,loading:state.comparisonLoading})}</section>`;
@@ -987,11 +990,23 @@ function filterComparisonCandidates(){
 async function prepareComparison(){
   state.comparisonCandidates=await api('list',undefined,{scope:'all'});
 }
+function filterArchiveRows(){
+  const q=(root.querySelector('[data-archive-search]')?.value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),reason=root.querySelector('[data-archive-filter]')?.value??'';
+  root.querySelectorAll('[data-archive-row]').forEach(node=>node.hidden=(reason&&node.dataset.archiveReason!==reason)||!node.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));
+}
+function seedComparisonFromDraft(){
+  let result=null;try{result=calculateQuote(state.draft,state.catalog);}catch{}
+  const reference={id:state.quote??'current-draft',title:state.title,input:structuredClone(state.draft),result,catalog:state.catalog,versions:{...state.versions},revision:state.revision,live:true,isReference:true,dirty:state.dirty,archived:state.quoteArchived,archive_reason:state.quoteArchiveReason};
+  state.comparisonReference=reference;
+  state.comparison=[reference.id,...state.comparison.filter(id=>id!==reference.id)].slice(0,comparisonLimit);
+  state.comparisonData=[reference,...(state.comparisonData??[]).filter(row=>row.id!==reference.id)];
+  state.comparisonSearch='';if(reference.archived)state.comparisonIncludeArchives=true;
+}
 async function renderArchives(){
   boardController?.destroy();
   const rows=await api('list',undefined,{scope:'archived'});
   state.mode='archives';state.archives=rows;
-  root.innerHTML=`<section class="comparison-page"><div class="comparison-heading"><div><h2>${localLabel('Archives','Archiv')}</h2><p class="chiffrage-helper">${localLabel('Les dossiers sont conservés avec leurs offres et leurs liens.','Die Dossiers bleiben mit Angeboten und Links erhalten.')}</p></div><button class="chiffrage-button" type="button" data-action="list">${localLabel('Retour au Kanban','Zurück zum Kanban')}</button></div><label class="archive-search">${localLabel('Rechercher un dossier archivé','Archiviertes Dossier suchen')}<input type="search" data-archive-search></label><div class="archive-list">${rows.map(row=>`<article class="archive-row" data-archive-row><div><h3>${escape(row.title)}</h3><p>${escape(row.commune_name)} · ${escape(state.board.column_titles[quoteStage(row)])} · ${number(row.population)} ${localLabel('habitants','Einwohner')}</p></div><div><button class="chiffrage-button" type="button" data-action="open" data-id="${escape(row.id)}">${localLabel('Ouvrir','Öffnen')}</button><button class="chiffrage-button" type="button" data-action="restoreArchive" data-id="${escape(row.id)}">${localLabel('Restaurer','Wiederherstellen')}</button></div></article>`).join('')||`<p>${localLabel('Aucun dossier archivé.','Keine archivierten Dossiers.')}</p>`}</div></section>`;
+  root.innerHTML=`<section class="comparison-page"><div class="comparison-heading"><div><h2>${localLabel('Archives','Archiv')}</h2><p class="chiffrage-helper">${localLabel('Les dossiers sont conservés avec leurs offres et leurs liens.','Die Dossiers bleiben mit Angeboten und Links erhalten.')}</p></div><button class="chiffrage-button" type="button" data-action="list">${localLabel('Retour au Kanban','Zurück zum Kanban')}</button></div><p class="chiffrage-status" role="status"></p><div class="archive-filters"><label class="archive-search">${localLabel('Rechercher un dossier archivé','Archiviertes Dossier suchen')}<input type="search" data-archive-search></label><label>${localLabel('Motif','Grund')}<select data-archive-filter><option value="">${localLabel('Tous les motifs','Alle Gründe')}</option>${archiveReasonOptions('',localLabel)}</select></label></div><div class="archive-list">${rows.map(row=>`<article class="archive-row" data-archive-row data-archive-reason="${archiveReason(row)}"><div><h3>${escape(row.title)}</h3><p>${escape(row.commune_name)} · ${escape(state.board.column_titles[quoteStage(row)])} · ${number(row.population)} ${localLabel('habitants','Einwohner')}</p></div><label class="archive-reason-field">${localLabel('Motif de l’archive','Archivgrund')}<select data-archive-reason data-id="${escape(row.id)}">${archiveReasonOptions(archiveReason(row),localLabel)}</select></label><div><button class="chiffrage-button" type="button" data-action="open" data-id="${escape(row.id)}">${localLabel('Ouvrir','Öffnen')}</button><button class="chiffrage-button" type="button" data-action="restoreArchive" data-id="${escape(row.id)}">${localLabel('Restaurer','Wiederherstellen')}</button></div></article>`).join('')||`<p>${localLabel('Aucun dossier archivé.','Keine archivierten Dossiers.')}</p>`}</div></section>`;
 }
 
 function lineLabel(line) {
@@ -1060,8 +1075,8 @@ function renderEditor({resetScroll=false}={}) {
   root.innerHTML = `<div class="chiffrage-editor">${workspaceNavigation()}${workspaceActions()}<div class="chiffrage-workspace"><div id="chiffrageContext">${workspaceHero()}</div><div id="chiffrageMobileSummary">${mobileSummary()}</div>${workflow}${workspaceTabs(tabs,state.editorTab,t('chiffrage.workspace.dd4e272518'))}<div data-completion-container>${completionPanel()}</div>${legacy?`<details class="chiffrage-standard-notice" data-disclosure-key="legacy"><summary>${localLabel('Ancien standard · tarifs d’origine conservés','Älterer Standard · ursprüngliche Tarife erhalten')}</summary><p>${localLabel('Cette variante conserve ses tarifs. Tu peux créer une variante avec les références actuelles et tes valeurs saisies.','Diese Variante behält ihre Tarife. Eine neue Variante kann die aktuellen Referenzen mit deinen Eingaben verwenden.')}</p><button class="chiffrage-button" data-action="upgrade">${localLabel('Créer la variante actuelle','Aktuelle Variante erstellen')} →</button></details>`:''}<div class="chiffrage-layout${state.editorTab==='offer'||state.editorTab==='compare'?' chiffrage-layout-wide':''}">
     <div class="chiffrage-fields"><div class="chiffrage-tab-panel" id="chiffrage-panel-composer" tabindex="-1" data-tab-panel="composer" ${state.editorTab==='composer'?'':'hidden'}>${composerSection()}</div>
     <div class="chiffrage-tab-panel" id="chiffrage-panel-modules" tabindex="-1" data-tab-panel="modules" ${state.editorTab==='modules'?'':'hidden'}>${productSection()}</div>
-    <div class="chiffrage-tab-panel" id="chiffrage-panel-offer" tabindex="-1" data-tab-panel="offer" ${state.editorTab==='offer'?'':'hidden'}><details class="chiffrage-offer-tools" data-disclosure-key="offer-tools"><summary>${localLabel('Préparer les options','Optionen vorbereiten')} · ${state.draft.client_options?.length??0}</summary><div id="chiffrageOptionEditor">${offerOptionsEditor(state.draft,state.catalog,localLabel,money)}</div></details><div id="chiffrageOffer">${offerSection()}</div><details class="chiffrage-offer-tools" data-disclosure-key="offer-detail"><summary>${localLabel('Détail interne du chiffrage','Interne Kalkulationsdetails')}</summary><div id="chiffrageDetail">${lineDetail()}</div></details></div>
-    <div class="chiffrage-tab-panel" id="chiffrage-panel-compare" tabindex="-1" data-tab-panel="compare" ${state.editorTab==='compare'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button><h2>${localLabel('Comparer les projets','Projekte vergleichen')}</h2></div>${comparisonSection()}</div>
+    <div class="chiffrage-tab-panel" id="chiffrage-panel-offer" tabindex="-1" data-tab-panel="offer" ${state.editorTab==='offer'?'':'hidden'}><details class="chiffrage-offer-tools" data-disclosure-key="client-comment"><summary>${localLabel(state.draft.client_comment?'Commentaire pour le client':'Ajouter un commentaire pour le client',state.draft.client_comment?'Kommentar für den Kunden':'Kommentar für den Kunden hinzufügen')}</summary><label class="chiffrage-client-comment-editor">${localLabel('Commentaire visible dans l’offre, le lien client et les PDF','Kommentar im Angebot, Kundenlink und in den PDFs')}<textarea data-client-offer-comment rows="5" maxlength="8000" ${quoteReadOnly()?'disabled':''}>${escape(state.draft.client_comment??'')}</textarea><small>${localLabel('Les notes internes restent privées. Pour partager une modification, enregistre puis publie une nouvelle version.','Interne Notizen bleiben privat. Änderungen speichern und eine neue Version veröffentlichen.')}</small></label></details><details class="chiffrage-offer-tools" data-disclosure-key="offer-tools"><summary>${localLabel('Préparer les options','Optionen vorbereiten')} · ${state.draft.client_options?.length??0}</summary><div id="chiffrageOptionEditor">${offerOptionsEditor(state.draft,state.catalog,localLabel,money)}</div></details><div id="chiffrageOffer">${offerSection()}</div><details class="chiffrage-offer-tools" data-disclosure-key="offer-detail"><summary>${localLabel('Détail interne du chiffrage','Interne Kalkulationsdetails')}</summary><div id="chiffrageDetail">${lineDetail()}</div></details></div>
+    <div class="chiffrage-tab-panel" id="chiffrage-panel-compare" tabindex="-1" data-tab-panel="compare" ${state.editorTab==='compare'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button></div>${comparisonSection()}</div>
     ${state.internal ? `<div class="chiffrage-tab-panel" id="chiffrage-panel-rates" tabindex="-1" data-tab-panel="rates" ${state.editorTab==='rates'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button><h2>${localLabel('Tarifs et marges','Tarife und Margen')}</h2><p>${localLabel('Ajustements propres à ce chiffrage ; ses références tarifaires restent versionnées.','Anpassungen für diese Kalkulation; ihre Tarifreferenzen bleiben versioniert.')}</p></div><div class="chiffrage-workspace-tools">${catalogButton()}</div>${internalMargins()}${rateInventory()}${state.quote ? `<div class="chiffrage-section"><button class="chiffrage-button" data-action="exportInternal">${t('chiffrage.exportInternal')}</button></div>` : ''}</div>`:''}
     </div><div id="chiffrageSummary">${financialPanel}</div></div></div></div>`;
   if(quoteReadOnly()){root.querySelectorAll('.chiffrage-fields input,.chiffrage-fields select,.chiffrage-fields textarea,.chiffrage-fields button:not([data-scope-toggle])').forEach(node=>{if(!node.closest('[data-tab-panel="compare"]'))node.disabled=true;});root.querySelectorAll('.chiffrage-rename input').forEach(node=>node.disabled=true);}
@@ -1288,13 +1303,13 @@ async function load() {
 async function open(id) {
   const row = await api('quote', undefined, { id });
   state.quote = row.id; state.revision = row.current_revision;
-  state.title=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);
+  state.title=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);state.quoteArchiveReason=archiveReason(row);
   state.draft = row.snapshot.input;state.draft.offer_date??=swissDate(row.created_at)||swissDate(); state.versions = row.snapshot.catalog_versions;
   const stored = await api('catalog', undefined, { versions: JSON.stringify(state.versions) });
   state.catalog = stored.catalog;
   history.replaceState(history.state,'',quoteAddress(id));
   state.editorTab = 'composer'; state.internal = false; state.dirty = false;
-  state.comparison=[];state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
+  state.comparison=[];state.comparisonReference=null;state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
   renderEditor({resetScroll:true});
 }
 
@@ -1345,7 +1360,8 @@ root.addEventListener('submit', async event => {
 
 root.addEventListener('input', event => {
   if(event.target.hasAttribute('data-comparison-search')){filterComparisonCandidates();return;}
-  if(event.target.hasAttribute('data-archive-search')){const q=event.target.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();root.querySelectorAll('[data-archive-row]').forEach(node=>node.hidden=!node.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));return;}
+  if(event.target.hasAttribute('data-archive-search')){filterArchiveRows();return;}
+  if(event.target.hasAttribute('data-client-offer-comment')){if(quoteReadOnly())return;state.draft.client_comment=event.target.value;state.dirty=true;refreshFinancials();notice(()=>t('chiffrage.completion.unsaved'));return;}
 
   if(event.target.dataset.softwareGroup&&state.draft){
     state.draft.module_groups??={};state.draft.module_groups[event.target.dataset.softwareGroup]=event.target.value.slice(0,100);state.dirty=true;notice(()=>t('chiffrage.completion.unsaved'));return;
@@ -1408,7 +1424,13 @@ root.addEventListener('input', event => {
   notice(() => t('chiffrage.completion.unsaved'));
 });
 
-root.addEventListener('change', event => {
+root.addEventListener('change', async event => {
+  if(event.target.hasAttribute('data-archive-filter')){filterArchiveRows();return;}
+  if(event.target.hasAttribute('data-archive-reason')){
+    const node=event.target,row=state.archives?.find(row=>row.id===node.dataset.id);if(!row)return;node.disabled=true;
+    try{await api('setArchived',{id:row.id,archived:true,reason:node.value,expected_revision:row.current_revision,expected_archived:true,expected_reason:row.archive_reason??null});row.archive_reason=node.value;node.closest('[data-archive-row]').dataset.archiveReason=node.value;filterArchiveRows();notice(()=>localLabel('Motif enregistré.','Grund gespeichert.'));}
+    catch(error){node.value=archiveReason(row);notice(()=>errorMessage(error),true);}finally{node.disabled=false;}return;
+  }
   if(event.target.hasAttribute('data-comparison-archives')){filterComparisonCandidates();return;}
   if(event.target.hasAttribute('data-comparison-unit')){state.comparisonUnit=event.target.value;refreshComparisonView();return;}
   if(event.target.dataset.comparisonMetric){const id=event.target.dataset.comparisonMetric;state.comparisonMetrics=event.target.checked?[...new Set([...state.comparisonMetrics,id])]:state.comparisonMetrics.filter(key=>key!==id);refreshComparisonView();return;}
@@ -1489,7 +1511,8 @@ async function loadComparison() {
   state.comparisonLoading = true;
   refreshComparisonView();
   try {
-    const rows = await Promise.all(state.comparison.map(id => api('quote', undefined, {id})));
+    const reference=state.comparisonReference;
+    const rows = await Promise.all(state.comparison.filter(id=>id!==reference?.id).map(id => api('quote', undefined, {id})));
     const data = await Promise.all(rows.map(async row => {
       const versions = row.snapshot.catalog_versions;
       const catalog = await api('catalog', undefined, { versions: JSON.stringify(versions) });
@@ -1499,10 +1522,10 @@ async function loadComparison() {
       return { id: row.id, title: row.title, revision: row.current_revision,
         input, versions, tariff: tariffLabel(catalog.catalog),
         reference: referenceLabel(input.reference,catalog.catalog,document.documentElement.lang),
-        result, catalog: catalog.catalog, archived:Boolean(row.archived) };
+        result, catalog: catalog.catalog, archived:Boolean(row.archived),archive_reason:archiveReason(row) };
     }));
     if (request !== comparisonRequest) return;
-    state.comparisonData = data;
+    state.comparisonData = [...(reference&&state.comparison.includes(reference.id)?[reference]:[]),...data];
   } catch (error) { if (request === comparisonRequest) { state.comparisonData = []; notice(() => errorMessage(error), true); } }
   finally {
     if (request === comparisonRequest) {
@@ -1595,9 +1618,10 @@ root.addEventListener('click', async event => {
   }
   const tab = event.target.closest('[data-editor-tab]');
   if (tab && state.mode === 'editor') {
-    if(tab.dataset.editorTab==='compare'){try{await prepareComparison();}catch(error){notice(()=>errorMessage(error),true);return;}}
+    if(tab.dataset.editorTab==='compare'){try{await prepareComparison();seedComparisonFromDraft();}catch(error){notice(()=>errorMessage(error),true);return;}}
     state.editorTab = ({prestations:'composer',analysis:'offer'})[tab.dataset.editorTab]??tab.dataset.editorTab;
     renderEditor();
+    if(state.editorTab==='compare')void loadComparison();
     const missing = tab.closest('.chiffrage-summary') ? root.querySelector('[data-tab-panel]:not([hidden]) [data-missing-days="true"]') : null;
     if (missing) { missing.scrollIntoView({ block: 'center', behavior: 'smooth' }); missing.focus({ preventScroll: true }); }
     else focusWorkspacePanel(root,state.editorTab);
@@ -1607,15 +1631,18 @@ root.addEventListener('click', async event => {
   if (!button) return;
   const action=button.dataset.action;
   if(button.dataset.compareRemove){state.comparison=state.comparison.filter(id=>id!==button.dataset.compareRemove);state.comparisonData=(state.comparisonData??[]).filter(row=>state.comparison.includes(row.id));++comparisonRequest;state.comparisonLoading=false;refreshComparisonView();return;}
-  if(action==='openComparison') {button.disabled=true;try{state.comparison=[];state.comparisonData=[];await prepareComparison();renderComparison();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
+  if(action==='openComparison') {button.disabled=true;try{state.comparisonReference=null;state.comparison=[];state.comparisonData=[];state.comparisonSearch='';state.comparisonIncludeArchives=false;await prepareComparison();renderComparison();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
   if(action==='clearComparison'){state.comparison=[];state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;refreshComparisonView();return;}
   if(action==='comparisonBack'){state.draft?renderEditor():renderList();return;}
   if(action==='archives'){if(state.dirty&&!window.confirm(t('chiffrage.workspace.091d0faaf1')))return;button.disabled=true;try{await renderArchives();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
-  if(action==='archiveQuote'||action==='restoreArchive'){
-    const archived=action==='archiveQuote',row=(archived?state.quotes:state.archives??[]).find(row=>row.id===button.dataset.id);if(!row)return;
-    button.disabled=true;
-    try{await api('setArchived',{id:row.id,archived,expected_revision:row.current_revision});state.quotes=await api('list');archived?renderList():await renderArchives();notice(()=>archived?localLabel('Dossier archivé. Retrouve-le dans Archives.','Dossier archiviert. Unter Archiv wiederfinden.'):localLabel('Dossier restauré dans le Kanban.','Dossier im Kanban wiederhergestellt.'));}
-    catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;
+  if(action==='archiveQuote'){
+    openWorkspaceDialog(root,localLabel('Pourquoi archiver ce dossier ?','Warum dieses Dossier archivieren?'),`<div class="archive-reason-choices">${archiveReasons.map(reason=>`<button type="button" class="chiffrage-button" data-action="archiveQuoteReason" data-id="${escape(button.dataset.id)}" data-reason="${reason}" data-archive-reason="${reason}">${archiveLabel(reason,localLabel)}</button>`).join('')}</div>`,button);return;
+  }
+  if(action==='archiveQuoteReason'||action==='restoreArchive'){
+    const archived=action==='archiveQuoteReason',row=(archived?state.quotes:state.archives??[]).find(row=>row.id===button.dataset.id);if(!row)return;
+    button.disabled=true;const choices=button.closest('.archive-reason-choices');choices?.querySelectorAll('button').forEach(node=>node.disabled=true);
+    try{await api('setArchived',{id:row.id,archived,reason:archived?button.dataset.reason:undefined,expected_revision:row.current_revision,expected_archived:!archived,expected_reason:row.archive_reason??null});button.closest('dialog')?.close();state.quotes=await api('list');archived?renderList():await renderArchives();notice(()=>archived?localLabel('Dossier archivé. Retrouve-le dans Archives.','Dossier archiviert. Unter Archiv wiederfinden.'):localLabel('Dossier restauré dans le Kanban.','Dossier im Kanban wiederhergestellt.'));}
+    catch(error){notice(()=>errorMessage(error),true);button.disabled=false;choices?.querySelectorAll('button').forEach(node=>node.disabled=false);}return;
   }
 
   if(action==='editProposal'){if(!quoteReadOnly())openProposalSettings(button.dataset.key,button);return;}

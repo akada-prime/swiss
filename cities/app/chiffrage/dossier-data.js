@@ -1,5 +1,6 @@
 import {validOfferDate} from '../offer/document-data.js';
 const limits={name:160,position:160,email:254,phone:60};
+export const safeClientComment=value=>typeof value==='string'?value.replace(/\r\n?/g,'\n').trim().slice(0,8000):'';
 export function safeContact(value={}){
   return Object.fromEntries(Object.entries(limits).map(([key,max])=>[key,String(value?.[key]??'').trim().slice(0,max)]));
 }
@@ -11,6 +12,7 @@ export function validateContact(value){
   return contact;
 }
 export function validateDossier(input){
+  if(input.client_comment!==undefined&&(typeof input.client_comment!=='string'||input.client_comment.length>8000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(input.client_comment)))throw Error('Invalid client comment');
   if(input.offer_date!==undefined&&!validOfferDate(input.offer_date))throw Error('Invalid offer date');
   if(input.internal_notes!==undefined&&(typeof input.internal_notes!=='string'||input.internal_notes.length>20000||input.internal_notes.includes('\0')))throw Error('Invalid internal notes');
   if(input.client_contact!==undefined)input.client_contact=validateContact(input.client_contact);

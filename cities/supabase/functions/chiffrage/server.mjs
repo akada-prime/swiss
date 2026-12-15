@@ -1,4 +1,5 @@
 import {classifiedPublicCosts} from './public-cost-details.mjs';
+import {archiveReasons} from '../../../app/chiffrage/archive.js';
 import {cleanInnosolvCatalog} from '../../../app/chiffrage/module-labels.js';
 import {safeContact,validateContact,validateDossier} from '../../../app/chiffrage/dossier-data.js';
 import { validateModuleGroups,validatePrimeLayout } from '../../../app/chiffrage/module-groups.js';
@@ -365,7 +366,12 @@ export default async function handler(request) {
     if(action==='setArchived' && request.method==='POST'){
       const p=await body(request);
       if(!uuidPattern.test(p.id??'')||typeof p.archived!=='boolean'||!Number.isInteger(p.expected_revision)||p.expected_revision<1)return fail('Invalid archive request',400);
-      const rows=await db('chiffrages',{method:'PATCH',returning:true,query:{select:'id,archived,current_revision',id:`eq.${p.id}`,current_revision:`eq.${p.expected_revision}`},payload:{archived:p.archived,updated_at:new Date().toISOString()}});
+      const reason=p.archived?(p.reason??'paske'):null;
+      if(p.archived&&!archiveReasons.includes(reason))return fail('Invalid archive reason',400);
+      if(p.expected_archived!==undefined&&typeof p.expected_archived!=='boolean')return fail('Invalid archive expectation',400);
+      if(Object.hasOwn(p,'expected_reason')&&p.expected_reason!==null&&!archiveReasons.includes(p.expected_reason))return fail('Invalid archive expectation',400);
+      const expected={...(p.expected_archived!==undefined?{archived:`eq.${p.expected_archived}`} : {}),...(Object.hasOwn(p,'expected_reason')?{archive_reason:p.expected_reason===null?'is.null':`eq.${p.expected_reason}`} : {})};
+      const rows=await db('chiffrages',{method:'PATCH',returning:true,query:{select:'id,archived,archive_reason,current_revision',id:`eq.${p.id}`,current_revision:`eq.${p.expected_revision}`,...expected},payload:{archived:p.archived,archive_reason:reason,updated_at:new Date().toISOString()}});
       return rows.length?json(rows[0]):fail('Revision conflict',409);
     }
     if(action==='board' && request.method==='GET'){

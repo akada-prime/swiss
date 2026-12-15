@@ -1,5 +1,23 @@
 # État de reprise — Prime Communes 2.0
 
+> **Archives qualifiées, comparaison courante et commentaire client · 15.12.2026.**
+> Un seul bouton Archiver propose Paske 😂 / Flammes 🔥 / On peut pas tout gagner 😕.
+> Motif modifiable et filtrable dans Archives ; cadres bleus pour gagnés, rosés
+> pour perdus, neutres pour Paske, également dans la comparaison. Colonne privée
+> archive_reason nullable, sans requalification automatique des anciens dossiers ;
+> contrôles de révision, ancien état et ancien motif avant modification.
+> Depuis un dossier, la référence reprend le formulaire courant (même non enregistré) ;
+> le Kanban n'impose aucune référence. Vue rapide par projet avec grands chiffres,
+> charge et écarts ; graphiques détaillés séparés. Marges G/D rétablies.
+> Champ commentaire public dans Offre, projection explicite et PDF ; notes internes
+> conservées privées, aucune note client copiée automatiquement. Accroche décorative
+> retirée uniquement dans l'aperçu interne, structure commune conservée.
+> 327 tests et build réussis ; six largeurs, FR/DE et thèmes clair/foncé, états
+> de référence et motifs vérifiés. Migration appliquée, validation SQL annulée,
+> empreinte des sept dossiers inchangée. Fonction Chiffrage v46 déployée.
+> Compteur attendu #741. Détails : docs/chiffrage-dashboard-archives.md.
+
+
 > **Offre, comparateur et archives · 15.12.2026.** Composition complète partagée
 > entre l'onglet Offre en direct et le lien client ; les outils de préparation
 > restent repliables, le texte commercial reste propre au lien client.

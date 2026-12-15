@@ -1,5 +1,5 @@
 import {validOfferDate} from './document-data.js';
-import {safeContact} from '../chiffrage/dossier-data.js';
+import {safeContact,safeClientComment} from '../chiffrage/dossier-data.js?v=20261215-feedback-r1';
 import {offerOptionReview} from '../chiffrage/offer-options.js';
 import { customerModuleScope } from '../chiffrage/module-scope.js';
 export { customerModuleScope } from '../chiffrage/module-scope.js';
@@ -50,6 +50,7 @@ function projectOffer(quote, catalog, preview = false) {
   const optional=offerOptionReview(snapshot.input,catalog);
   if(optional.issues.length && !preview)return null;
   return {
+    ...(safeClientComment(snapshot.input?.client_comment)?{client_comment:safeClientComment(snapshot.input.client_comment)}:{}),
     ...(optional.options.length?{optional_options:optional.options}:{}),
     ...(lcmPrices ? {lcm_prices:lcmPrices} : {}),
     ...(snapshot.input?.prime_contact_id?{prime_contact_id:short(snapshot.input.prime_contact_id,40)}:{}),

@@ -13,7 +13,7 @@ export function offerHero({ asset, name, bfsId, population, heading, inhabitants
     <div class="chiffrage-offer-map" data-territory>${map}</div>
     <div class="chiffrage-offer-identity" data-identity>${identity}</div>
     <p class="chiffrage-offer-place">${reference === null ? `${e(name)} <span>${facts}</span>` : `<strong class="chiffrage-offer-name">${e(name)}</strong><span class="chiffrage-offer-metadata"><strong>${facts}</strong> <span class="chiffrage-offer-reference">— ${e(reference)}</span></span>`}</p>
-    <h2>${e(heading)}</h2>${details}</header>`;
+    ${heading?`<h2>${e(heading)}</h2>`:''}${details}</header>`;
 }
 export const offerBanner = (hero, figures = '') => `<div class="prime-offer-banner">${hero}${figures}</div>`;
 export function investmentDisplayAmounts(amounts,details=[]){

@@ -1,4 +1,4 @@
-import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from './offer/document.js?v=20261215-workspace-r1';
+import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from './offer/document.js?v=20261215-feedback-r1';
 import { frenchTypography } from './core/french-typography.js?v=20261028-offer-polish-r1';
 import { bindOfferScope } from './offer/interactions.js';
 // Standalone, read-only presentation. No editor session, catalog, internal app or margins.

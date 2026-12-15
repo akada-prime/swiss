@@ -58,3 +58,45 @@ seule. Six largeurs réelles 360, 430, 768, 1366, 1920, 2560 sans débordement g
 pour le document et le dashboard ; français/allemand, thèmes clair/foncé.
 Six vues existantes parcourues sur ordinateur et Natel ; 2'110 communes et
 179 résultats initiaux. Aucun essai Safari/iPhone matériel dans cette recette.
+
+
+## Complément du 15 décembre · issues, référence et communication client
+
+L'archivage possède trois motifs stockés en métadonnée privée `archive_reason` :
+`paske`, `won`, `lost`. Un dialogue au clic conserve le bouton unique. Les motifs
+se corrigent dans Archives, avec un filtre et des cadres bleu/rose/neutre. Les
+mêmes motifs suivent les cartes comparées. Les anciens NULL sont présentés comme
+Paske, sans décider rétrospectivement d'un gain ou d'une perte. Restaurer efface
+le motif. L'API valide l'enum ; le PATCH vérifie aussi l'état et le motif attendus
+lorsque le poste les transmet. La migration ne touche ni aux montants ni aux
+révisions, aux liens ou aux statuts du Kanban.
+
+Depuis Dossier → Comparer, le projet courant est coché comme référence avec une
+copie du formulaire courant et un repère pour les changements non enregistrés.
+Une nouvelle visite prend les nouvelles valeurs. Le Kanban démarre sans référence.
+`isReference` est un booléen distinct du libellé historique `reference` de la
+configuration tarifaire. Les cartes rapides affichent les chiffres de chaque
+projet et les écarts à la référence ; la lecture Jours/CHF reste explicite.
+Les graphiques détaillés sont accessibles par un dérouleur séparé. Les panneaux
+intégré et autonome possèdent désormais des marges intérieures symétriques.
+
+Dans Offre, « Ajouter un commentaire pour le client » ouvre un champ texte de
+8'000 caractères, avec paragraphes, affiché en direct avant les logiciels retenus.
+La projection ne publie que `client_comment`, jamais les notes internes. Les deux
+PDF navigateur et le PDF serveur reçoivent ce texte échappé. Le champ reste
+facultatif : vide, aucune section ajoutée. Il faut enregistrer et créer une nouvelle
+publication pour diffuser une modification ; les publications passées restent
+figées. Aucun texte issu d'un échange n'a été injecté dans un dossier réel.
+L'accroche « Votre projet, en chiffres. » est masquée uniquement dans l'interne ;
+le bandeau, ses identités et les chiffres emploient toujours le renderer commun.
+
+Recette : 327 tests et build réussis, contrôle des commentaires (validation, HTML,
+confidentialité), des motifs et conflits, de la référence courante et de son absence
+au Kanban. Vue rapide et Offre à 360/430/768/1366/1920/2560 px sans débordement ;
+archives et comparaison DE en thème clair sur Natel. Gouttières intégrées G/D
+mesurées à 40 px en desktop. Remise non enregistrée reprise correctement dans la
+référence et les écarts. Génération PDF navigateur observée jusqu'à « PDF prêt » ;
+l'événement de téléchargement n'a pas été capturé par l'outil. Texte du commentaire
+vérifié par extraction dans un PDF serveur synthétique. Aucun test iPhone matériel.
+Validation SQL des trois motifs et du verrou, dans une transaction annulée,
+avec empreinte des sept dossiers identique avant et après. Fonction v46 active.

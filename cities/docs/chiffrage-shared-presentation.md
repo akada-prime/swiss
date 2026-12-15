@@ -62,3 +62,9 @@ ni le stockage privé. Les publications existantes restent des snapshots figés.
 La projection conserve aussi les prix Gold et Platinum enregistrés quand Platinum
 est retenu, si leur montant se réconcilie avec la ligne sélectionnée. Aucun prix
 alternatif n'est inventé en cas de dérogation ou de référence manquante.
+
+
+L'aperçu interne peut masquer uniquement l'accroche décorative via `showHeading`.
+Cette différence volontaire ne duplique pas le bandeau ni les chiffres. Le
+commentaire public, explicite et facultatif, reste commun à l'aperçu, au lien et
+aux PDF. Les publications déjà enregistrées ne sont pas réécrites.

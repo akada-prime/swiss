@@ -34,3 +34,17 @@ test('retained Platinum preserves the saved Gold alternative without leaking the
  priced.lines[1].annual_pv=1500;priced.summary.annual=1500;
  assert.equal(publicOfferFromSaved({snapshot:{input:selected,result:priced,revision:1}},{}).lcm_prices,undefined);
 });
+
+
+test('public comments are explicit, escaped, multiline and independent of private notes and the internal heading',()=>{
+ const note='Conserver ELO dans un premier temps.\nDéployer par étapes <script>alert(1)</script>.';
+ const draft={...input,client_comment:note,internal_notes:'PRIVATE_MEETING_NOTES'};
+ const live=offerFromDraft(draft,result,{items:[],parameters:{}});
+ assert.equal(live.client_comment,note);assert.doesNotMatch(JSON.stringify(live),/PRIVATE_MEETING_NOTES|internal_notes/);
+ const published=publicOfferFromSaved({snapshot:{input:draft,result,revision:1}},{});
+ assert.equal(published.client_comment,note);
+ const html=renderOfferDocument(live,{...options,showHeading:false});
+ assert.match(html,/Conserver ELO/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|Votre projet, en chiffres/);
+ assert.match(renderOfferDocument(published,options),/Votre projet, en chiffres/);
+ assert.doesNotMatch(renderOfferDocument({...published,client_comment:''},options),/prime-offer-comment/);
+});

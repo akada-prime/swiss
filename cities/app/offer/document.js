@@ -1,5 +1,5 @@
 import {documentDate,formattedOfferDate} from './document-data.js?v=20261119-annual-left-r2';
-import {offerHero,offerBanner,offerFigures,offerIdentity,offerMap,offerScope,offerBreakdown,offerOptions,offerContacts} from './presentation.js?v=20261202-lcm-platinum-r1';
+import {offerHero,offerBanner,offerFigures,offerIdentity,offerMap,offerScope,offerBreakdown,offerOptions,offerContacts} from './presentation.js?v=20261215-feedback-r1';
 import {communeCoat} from '../chiffrage/coats.js?v=20261119-annual-left-r2';
 import {offerPriceGroups,annualOfferBudget} from '../chiffrage/commercial-breakdown.js?v=20261119-annual-left-r2';
 const enc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -8,7 +8,7 @@ const safeCanton=code=>/^[A-Z]{2}$/.test(String(code))?String(code):'';
 const cantonNames={JU:'Jura',VD:'Vaud',GE:'Genève',FR:'Fribourg',NE:'Neuchâtel',BE:'Berne',VS:'Valais',ZH:'Zurich',BL:'Bâle-Campagne'};
 export const formatOfferNumber=(value,language='fr')=>new Intl.NumberFormat(language==='de'?'de-CH':'fr-CH',{maximumFractionDigits:0}).format(Math.round(value??0)).replace(/[\u00a0\u202f’]/g,"'");
 export const formatOfferMoney=(value,language='fr')=>`${formatOfferNumber(value,language)} CHF HT`;
-export function renderOfferDocument(o,{map=null,asset,label,money,formatNumber,marketing='',footer='',preview=false}) {
+export function renderOfferDocument(o,{map=null,asset,label,money,formatNumber,marketing='',footer='',preview=false,showHeading=true}) {
   const fmt=formatNumber;
   const id=safeId(o.bfs_id), canton=safeCanton(o.canton), coat=communeCoat(id,asset);
   const coatSrc=coat?.url ?? '';
@@ -30,13 +30,14 @@ export function renderOfferDocument(o,{map=null,asset,label,money,formatNumber,m
   const referenceTitle = titlePrefix ? quoteTitle.slice(titlePrefix.length).replace(/^[\s—–-]+/,'').trim() : quoteTitle;
   const reference = [o.public_version||referenceTitle,`${label('Révision','Version')} ${o.revision}`,formattedOfferDate(documentDate(o))].filter(Boolean).join(' · ');
   const hero = offerHero({ asset, name:communeName, bfsId:o.bfs_id, population:fmt(o.population), reference,
-    inhabitants:label('habitants','Einwohner'), heading:label('Votre projet, en chiffres.','Ihr Projekt in Zahlen.'),
+    inhabitants:label('habitants','Einwohner'), heading:showHeading?label('Votre projet, en chiffres.','Ihr Projekt in Zahlen.'):'',
     map:offerMap(map,o.bfs_id,label('Situation de la commune','Lage der Gemeinde')),
     identity:offerIdentity({asset,canton,cantonLabel:cantonNames[canton],coatHtml:coatSrc ? `<img data-communal-coat="${id}" src="${enc(coatSrc)}" width="44" height="52" alt="${enc(label('Armoiries communales','Gemeindewappen'))}">` : ''}),
     details:marketing });
   return `<article class="chiffrage-offer client-offer${preview?' is-preview':''}">${o.provisional?`<p class="prime-offer-provisional" role="status">${label('Aperçu provisoire · certains montants ou options restent à compléter.','Vorläufige Vorschau · einzelne Beträge oder Optionen sind noch zu ergänzen.')}</p>`:''}
     ${offerBanner(hero,offerFigures(o.amounts,{label,money,municipal:true,costDetails:o.cost_details,annualBreakdown:o.annual_breakdown,synergy:o.hosting_synergy===true,annualBudget:annualOfferBudget(o.amounts,o.annual_breakdown,o.publisher_billing)}))}
     <div class="chiffrage-offer-body prime-offer-commercial">
+      ${o.client_comment?`<section class="prime-offer-comment"><h3>${label('À propos de votre projet','Zu Ihrem Projekt')}</h3><p>${enc(o.client_comment)}</p></section>`:''}
       <section class="client-offer-scope">
         ${scope}
       </section>

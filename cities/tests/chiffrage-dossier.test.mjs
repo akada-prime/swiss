@@ -46,3 +46,9 @@ test('editors can create reusable profiles and concurrent edits cannot overwrite
   const before=calls.length;assert.equal((await handler(request('createTeamContact',{name:''}))).status,400);assert.equal(calls.length,before);
  }finally{globalThis.fetch=oldFetch;globalThis.Deno=oldDeno;}
 });
+
+
+test('client comments accept paragraphs but reject invalid types, controls and oversized values',()=>{
+ assert.doesNotThrow(()=>validateDossier({client_comment:'Paragraph one\n\nParagraph two'}));
+ for(const client_comment of [{},42,'x'.repeat(8001),'x\0y'])assert.throws(()=>validateDossier({client_comment}));
+});

@@ -1,3 +1,4 @@
+import {archiveReason,archiveLabel} from './archive.js?v=20261215-feedback-r1';
 import {commercialPriceGroup} from './commercial-breakdown.js?v=20261119-annual-left-r2';
 import {includedForParent} from './module-catalog.js?v=20261119-dossier-date-r2';
 import {innosolvStandard,innosolvMeters} from './module-classification.js?v=20261119-decomptes-options-r1';
@@ -75,7 +76,7 @@ export function comparisonProject(project) {
  values.tco=result?.summary?.revenue5y??(finite(values.investment)&&finite(values.annual)?values.investment+4*values.annual:null);
  values.hosting=input.hosting?.included===true?'Inclus':'Non inclus';
  values.lcm=({gold:'Gold',platinium:'Platinum',none:'Non retenu'})[input.lcm?.selection??'none']??input.lcm.selection;
- return {...project,values,energy,incomplete:!result||result.status==='incomplete',source:'saved_snapshot'};
+ return {...project,values,energy,incomplete:!result||result.status==='incomplete',source:project.live?'current_draft':'saved_snapshot'};
 }
 export function availableComparisonMetrics(projects) {
  return comparisonMetrics.filter(metric=>!metric.tool||projects.some(project=>{
@@ -98,14 +99,25 @@ function metricMagnitude(value,metric,mode){
 export function comparisonDashboard(rawProjects,{label:l=fr=>fr,number=String,metrics=defaultComparisonMetrics,mode='both',loading=false}={}) {
  const projects=rawProjects.map(comparisonProject),chosen=new Set(metrics);
  if(!projects.length)return `<div class="comparison-empty"><h3>${l('Compose ta comparaison','Vergleich zusammenstellen')}</h3><p>${l('Coche les dossiers à comparer. Le tableau de bord utilise uniquement ta sélection.','Dossiers auswählen. Das Dashboard verwendet ausschliesslich deine Auswahl.')}</p></div>`;
- const available=availableComparisonMetrics(projects),range=key=>{
-  const all=projects.map(project=>project.values[key]),known=all.filter(finite);
-  if(!known.length)return l('À préciser','Noch offen');
-  return `${number(Math.min(...known))}${known.length>1&&Math.max(...known)!==Math.min(...known)?` – ${number(Math.max(...known))}`:''}${known.length!==all.length?' *':''}`;
- };
- const cards=`<div class="comparison-kpis"><article><span>${l('Dossiers sélectionnés','Ausgewählte Dossiers')}</span><strong>${projects.length}</strong></article><article><span>${l('Investissement net · CHF HT','Nettoinvestition · CHF')}</span><strong>${range('investment')}</strong></article><article><span>${l('Annuel · CHF HT','Jährlich · CHF')}</span><strong>${range('annual')}</strong></article><article><span>${l('Charge totale · jours','Gesamtaufwand · Tage')}</span><strong>${rangeEffort(projects,number,l)}</strong></article></div>`;
+ const available=availableComparisonMetrics(projects);
+ const reference=projects.find(project=>project.isReference===true);
+ const signed=(value,unit)=>`${value>0?'+':''}${number(value)} ${unit}`;
+ const overview=`<section class="comparison-overview"><div class="comparison-overview-heading"><h3>${l('En un coup d’œil','Auf einen Blick')}</h3><span>${projects.length} ${l('dossiers sélectionnés','ausgewählte Dossiers')}</span></div><div class="comparison-projects">${projects.map((project,index)=>{
+  const reason=archiveReason(project),values=project.values;
+  const delta=(key,unit)=>reference&&reference.id!==project.id&&finite(values[key])&&finite(reference.values[key])?signed(values[key]-reference.values[key],unit):null;
+  const difference=reference&&reference.id!==project.id?[
+    mode!=='money'&&finite(values.effort.days)&&finite(reference.values.effort.days)?signed(values.effort.days-reference.values.effort.days,l('j de prestations','T. Leistungen')):null,
+    chosen.has('investment')?delta('investment',l('CHF invest.','CHF Invest.')):null,
+    chosen.has('annual')?delta('annual',l('CHF/an','CHF/Jahr')):null
+  ].filter(Boolean):[];
+  return `<article class="comparison-project" data-comparison-color="${index}" data-archive-reason="${reason??''}"><header><span class="comparison-swatch"></span><div><strong>${text(project.title)}</strong><small>${project.live?l(project.dirty?'Projet courant · modifications non enregistrées':'Projet courant','Aktuelles Projekt'+(project.dirty?' · ungespeicherte Änderungen':'')):`${l('Révision','Version')} ${text(project.revision??'—')} · ${project.incomplete?l('Partiel','Teilweise'):l('Enregistré','Gespeichert')}`}</small></div><button class="chiffrage-inline" type="button" data-compare-remove="${text(project.id)}" aria-label="${text(l('Retirer de la comparaison','Aus Vergleich entfernen')+' '+project.title)}">×</button></header><div class="comparison-project-badges">${project.isReference===true?`<span class="comparison-reference-badge">${l('Référence','Referenz')}</span>`:''}${reason?`<span>${archiveLabel(reason,l)}</span>`:''}</div>
+    <div class="comparison-project-finances">${[['investment',l('Investissement net HT','Nettoinvestition')],['annual',l('Annuel HT','Jährlich')]].filter(([key])=>chosen.has(key)).map(([key,title])=>`<div><span>${title}</span><strong>${finite(values[key])?number(values[key]):'—'}</strong><small>${key==='annual'?l('CHF / an','CHF / Jahr'):'CHF'}</small></div>`).join('')}</div>
+    <div class="comparison-effort-hero"><span>${l('Charge du projet · prestations','Projektaufwand · Leistungen')}</span>${metricValue(values.effort,{kind:'effort'},mode,l,number)}</div>
+    <div class="comparison-project-facts">${chosen.has('population')?`<span>${finite(values.population)?number(values.population):'—'} ${l('habitants','Einwohner')}</span>`:''}${chosen.has('meters')?`<span>${project.energy?`${number(values.meters)} ${l('compteurs','Zähler')}`:l('Sans compteurs retenus','Ohne gewählte Zähler')}</span>`:''}<span>${number(['innosolv','pce','abacus','prime','partners'].reduce((sum,tool)=>sum+values['modules:'+tool],0))} ${l('modules retenus','gewählte Module')}</span></div>
+    ${difference.length?`<div class="comparison-reference-delta"><span>${l('Écart à la référence','Abweichung zur Referenz')}</span><strong>${difference.map(text).join(' · ')}</strong></div>`:''}
+  </article>`;
+ }).join('')}</div></section>`;
  const controls=`<div class="comparison-controls"><fieldset class="comparison-mode"><legend>${l('Lecture des prestations','Leistungsansicht')}</legend>${[['both',l('Jours + CHF','Tage + CHF')],['days',l('Jours','Tage')],['money','CHF']].map(([key,title])=>`<label><input type="radio" name="comparison-unit" data-comparison-unit value="${key}" ${mode===key?'checked':''}><span>${title}</span></label>`).join('')}</fieldset><details class="comparison-metric-picker" data-disclosure-key="comparison-metrics"><summary>${l('Indicateurs à afficher','Anzuzeigende Kennzahlen')} · ${available.filter(row=>chosen.has(row.id)).length}</summary><div>${available.map(metric=>`<label><input type="checkbox" data-comparison-metric="${metric.id}" ${chosen.has(metric.id)?'checked':''}><span>${l(metric.fr,metric.de)}</span></label>`).join('')}</div></details></div>`;
- const legend=`<div class="comparison-projects">${projects.map((project,index)=>`<article class="comparison-project" data-comparison-color="${index}"><span class="comparison-swatch"></span><div><strong>${text(project.title)}</strong><small>${l('Révision','Version')} ${text(project.revision??'—')} · ${project.incomplete?l('Partiel','Teilweise'):l('Enregistré','Gespeichert')}${project.archived?' · '+l('Archivé','Archiviert'):''}</small><span>${project.energy?l('Énergie et compteurs','Energie und Zähler'):l('Sans compteurs retenus','Ohne gewählte Zähler')} · ${number(project.values['modules:innosolv'])} ${l('modules innosolv','innosolv-Module')}</span></div><button class="chiffrage-inline" type="button" data-compare-remove="${text(project.id)}" aria-label="${text(l('Retirer de la comparaison','Aus Vergleich entfernen')+' '+project.title)}">×</button></article>`).join('')}</div>`;
  const groups=[['context',l('Contexte du projet','Projektkontext')],['scope',l('Périmètre retenu','Gewählter Umfang')],['tools',l('Prestations par outil','Leistungen nach Software')],['services',l('Prestations par nature','Leistungen nach Art')],['budget',l('Budgets','Budgets')]];
  const panels=groups.map(([key,title])=>{
   const rows=available.filter(metric=>metric.group===key&&chosen.has(metric.id));if(!rows.length)return '';
@@ -119,9 +131,5 @@ export function comparisonDashboard(rawProjects,{label:l=fr=>fr,number=String,me
  }).join('');
  const versionsDiffer=new Set(projects.map(project=>JSON.stringify(Object.entries(project.versions??{}).sort(([a],[b])=>a.localeCompare(b))))).size>1;
  const notices=`${projects.some(project=>project.incomplete)?`<p class="chiffrage-warning">${l('Certains dossiers sont partiels. Les valeurs manquantes restent « à préciser » ; les budgets ne sont pas des totaux définitifs.','Einzelne Dossiers sind unvollständig. Fehlende Werte bleiben offen; Budgets sind nicht endgültig.')}</p>`:''}${versionsDiffer?`<p class="chiffrage-helper">${l('Références tarifaires différentes : chaque dossier conserve ses montants enregistrés.','Unterschiedliche Tarifstände: Jedes Dossier behält seine gespeicherten Beträge.')}</p>`:''}`;
- return `<div class="comparison-dashboard">${cards}${legend}${controls}<p class="chiffrage-helper">${mode==='both'?l('Prestations : barres en jours, montants CHF à côté. Chaque autre graphique garde son unité.','Leistungen: Balken in Tagen, CHF-Beträge daneben. Andere Diagramme behalten ihre Einheit.'):l('Chaque graphique garde son unité et sa propre échelle.','Jedes Diagramm behält seine Einheit und eigene Skala.')}</p>${loading?`<p role="status">${l('Actualisation de la sélection…','Auswahl wird aktualisiert…')}</p>`:''}${notices}${panels||`<p>${l('Coche un indicateur pour commencer.','Eine Kennzahl auswählen.')}</p>`}</div>`;
-}
-function rangeEffort(projects,number,l){
- const values=projects.map(project=>project.values.effort.days),known=values.filter(finite);if(!known.length)return l('À préciser','Noch offen');
- return `${number(Math.min(...known))}${known.length>1&&Math.max(...known)!==Math.min(...known)?` – ${number(Math.max(...known))}`:''}${known.length!==values.length?' *':''}`;
+ return `<div class="comparison-dashboard">${controls}${overview}<p class="chiffrage-helper">${mode==='both'?l('Prestations : barres en jours, montants CHF à côté. Chaque autre graphique garde son unité.','Leistungen: Balken in Tagen, CHF-Beträge daneben. Andere Diagramme behalten ihre Einheit.'):l('Chaque graphique garde son unité et sa propre échelle.','Jedes Diagramm behält seine Einheit und eigene Skala.')}</p>${loading?`<p role="status">${l('Actualisation de la sélection…','Auswahl wird aktualisiert…')}</p>`:''}${notices}<details class="comparison-detail" data-disclosure-key="comparison-detail"><summary>${l('Détail par outil et prestation','Details nach Software und Leistung')}</summary>${panels||`<p>${l('Coche un indicateur pour commencer.','Eine Kennzahl auswählen.')}</p>`}</details></div>`;
 }
