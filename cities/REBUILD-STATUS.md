@@ -1,5 +1,21 @@
 # État de reprise — Prime Communes 2.0
 
+> **Liens d’onglets et renommage indépendant · 15.12.2026.** Projet, Modules et
+> Offre ont une adresse canonique ; chargement direct, actualisation et
+> Retour/Suivant restaurent l’onglet. Navigation interne sans remplacement du
+> brouillon en cours ; anciens liens sans onglet ouverts sur Projet. Le shell
+> général conserve les paramètres du dossier dans l’espace Chiffrage.
+> Renommage authentifié disponible même pour les dossiers finalisés ou archivés,
+> par le crayon puis Renommer ou Entrée. Requête dédiée, limitée au titre et à
+> sa date de modification, avec contrôle de l’ancienne valeur et de la révision.
+> Aucun déplacement Kanban, nouveau snapshot ni changement financier ; les
+> autres champs restent verrouillés. Échap annule la saisie du nom.
+> 336 tests et build, liens directs/refresh/historique et saisies conservées
+> contrôlés ; renommage Client/Archive et six largeurs sans débordement.
+> Aucun schéma ni dossier réel modifié pendant la recette. Cache
+> 20261215-quote-links-r1 ; compteur dynamique et fallback attendu #743.
+
+
 > **Archives qualifiées, comparaison courante et commentaire client · 15.12.2026.**
 > Un seul bouton Archiver propose Paske 😂 / Flammes 🔥 / On peut pas tout gagner 😕.
 > Motif modifiable et filtrable dans Archives ; cadres bleus pour gagnés, rosés

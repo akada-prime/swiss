@@ -14,7 +14,7 @@ test('the active board excludes archived dossiers and locks the third position r
 });
 test('the internal manual-save marker is separate from the publication revision',()=>{
  assert.equal(saveNumber({save_number:37,current_revision:89}),37);assert.equal(saveNumber({current_revision:89}),0);
- const html=workspaceIdentity({name:'Test',title:'Dossier',revision:89,saveNumber:37,locked:true,label:fr=>fr});assert.match(html,/#37/);assert.doesNotMatch(html,/R89/);assert.match(html,/aria-disabled="true"/);
+ const html=workspaceIdentity({name:'Test',title:'Dossier',revision:89,saveNumber:37,locked:true,label:fr=>fr});assert.match(html,/#37/);assert.doesNotMatch(html,/R89/);assert.doesNotMatch(html,/aria-disabled="true"/);assert.match(html,/data-action="renameQuote"/);
 });
 test('shared board controllers have no unresolved browser identifiers',()=>{
  const globals=Object.fromEntries(['window','document','AbortController','requestAnimationFrame','cancelAnimationFrame','setTimeout','clearTimeout'].map(name=>[name,'readonly']));

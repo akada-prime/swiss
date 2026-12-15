@@ -413,6 +413,7 @@ import {t} from './core/i18n.js?v=20261119-roadmap-share-r1';
     const params = new URLSearchParams();
     const view = currentView();
     if (view !== 'communes') params.set('view', view);
+    if(view==='chiffrage'){const current=new URLSearchParams(location.search);for(const key of ['quote','tab'])if(current.has(key))params.set(key,current.get(key));}
 
     const q = byId('query')?.value.trim();
     if (q) params.set('q', q);

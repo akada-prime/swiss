@@ -1,3 +1,4 @@
+import {quoteRoute,quoteUrl,syncQuoteRoute} from './quote-route.js?v=20261215-quote-links-r1';
 import {applyErpReference,erpSelection} from './erp-reference.js?v=20261215-abacus-reference-r1';
 import {archiveReason,archiveLabel,archiveReasonOptions,archiveReasons} from './archive.js?v=20261215-feedback-r1';
 import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261215-feedback-r1';
@@ -14,7 +15,7 @@ import {bindKanban,boardHtml,boardRibbon,cardTools,defaultColumns,quoteStage,sav
 import { openWorkspaceDialog } from './workspace-dialog.js?v=20261112-coherence-r1';
 import { portalUsers, suggestedPortalUsers } from './subscriptions.js?v=20261112-workspace-review-r1';
 import { bindCommunePicker } from './commune-picker.js?v=20261112-coherence-r1';
-import {workspaceIdentity,workspaceTabs,bindWorkspaceMenus,focusWorkspacePanel,restoreWorkspaceScroll} from './workspace-ui.js?v=20261112-coherence-r1';
+import {workspaceIdentity,workspaceTabs,bindWorkspaceMenus,focusWorkspacePanel,restoreWorkspaceScroll} from './workspace-ui.js?v=20261215-quote-links-r1';
 import {extraOptionId,extraOptionCandidates,offerOptionCandidates,priceOfferOption,offerOptionReview,maxOfferOptions} from './offer-options.js?v=20261119-dossier-date-r2';
 import {offerOptionPriceSummary,offerOptionsEditor,optionReadinessMessage} from './offer-options-editor.js?v=20261119-dossier-date-r2';
 import { referenceShell, bindReference } from './rules-reference-view.js?v=20261211-license-references-r1';
@@ -182,10 +183,33 @@ function renderLogin() {
     <button class="chiffrage-button primary" type="submit">${t('chiffrage.enter')}</button></form></div>`;
 }
 
-function quoteAddress(id) {
-  const url=new URL(location.href);url.searchParams.set('view','chiffrage');
-  if(id)url.searchParams.set('quote',id);else url.searchParams.delete('quote');
-  return url;
+function quoteAddress(id) {return quoteUrl(location.href,id,state.editorTab);}
+function syncEditorAddress(push=false){if(state.quote)syncQuoteRoute(history,location.href,state.quote,state.editorTab,{push});}
+async function selectEditorTab(key,{push=false}={}){
+  const tab=({prestations:'composer',analysis:'offer'})[key]??key;
+  if(tab==='compare'){await prepareComparison();seedComparisonFromDraft();}
+  state.editorTab=tab;state.internal=tab==='rates';syncEditorAddress(push);renderEditor();
+  if(tab==='compare')void loadComparison();
+}
+
+async function renameQuote(){
+  const input=root.querySelector('.chiffrage-rename input');if(!input||state.renaming)return;
+  const title=input.value.trim();if(!title){input.setCustomValidity(localLabel('Indique un nom.','Name eingeben.'));input.reportValidity();return;}
+  input.setCustomValidity('');if(!input.reportValidity())return;
+  if(!state.quote){state.title=title;state.dirty=true;root.querySelector('.chiffrage-rename').open=false;return;}
+  const id=state.quote,expected=state.savedTitle,button=root.querySelector('[data-action="renameQuote"]');
+  state.renaming=true;button.disabled=true;input.disabled=true;
+  try{
+    const saved=await api('renameQuote',{id,title,expected_title:expected,expected_revision:state.revision});
+    for(const rows of [state.quotes,state.archives??[]]){const row=rows.find(row=>row.id===id);if(row){row.title=saved.title;row.updated_at=saved.updated_at;}}
+    if(state.quote===id){state.title=saved.title;state.savedTitle=saved.title;
+      const detail=root.querySelector('.chiffrage-rename'),summary=detail?.querySelector('summary');
+      if(summary){summary.querySelector('span').textContent=saved.title;summary.setAttribute('aria-label',localLabel('Renommer','Umbenennen')+' '+saved.title);detail.querySelector('input').value=saved.title;detail.open=false;summary.focus();}
+      if(state.editorTab==='offer')root.querySelector('#chiffrageOffer').innerHTML=offerSection();
+      notice(()=>localLabel('Nom enregistré.','Name gespeichert.'));
+    }
+  }catch(error){notice(()=>errorMessage(error),true);}
+  finally{state.renaming=false;if(button.isConnected)button.disabled=false;if(input.isConnected)input.disabled=false;}
 }
 
 const listSnapshots = new Map();
@@ -1068,6 +1092,7 @@ function renderEditor({resetScroll=false}={}) {
   const searches = new Map([...root.querySelectorAll('[data-module-search]')].map(node=>[node.dataset.moduleSearch,node.value]));
   state.mode = 'editor';
   state.editorTab=({prestations:'composer',analysis:'offer'})[state.editorTab]??state.editorTab;
+  syncEditorAddress();
   state.internal=state.editorTab==='rates';
   const tabs = [['composer',localLabel('Projet','Projekt')],['modules',localLabel('Modules','Module')],['offer',localLabel('Offre','Angebot')]];
   const legacy=state.quote && (Object.entries(state.activeVersions).some(([key,id])=>state.versions[key]!==id));
@@ -1081,7 +1106,7 @@ function renderEditor({resetScroll=false}={}) {
     <div class="chiffrage-tab-panel" id="chiffrage-panel-compare" tabindex="-1" data-tab-panel="compare" ${state.editorTab==='compare'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button></div>${comparisonSection()}</div>
     ${state.internal ? `<div class="chiffrage-tab-panel" id="chiffrage-panel-rates" tabindex="-1" data-tab-panel="rates" ${state.editorTab==='rates'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button><h2>${localLabel('Tarifs et marges','Tarife und Margen')}</h2><p>${localLabel('Ajustements propres à ce chiffrage ; ses références tarifaires restent versionnées.','Anpassungen für diese Kalkulation; ihre Tarifreferenzen bleiben versioniert.')}</p></div><div class="chiffrage-workspace-tools">${catalogButton()}</div>${internalMargins()}${rateInventory()}${state.quote ? `<div class="chiffrage-section"><button class="chiffrage-button" data-action="exportInternal">${t('chiffrage.exportInternal')}</button></div>` : ''}</div>`:''}
     </div><div id="chiffrageSummary">${financialPanel}</div></div></div></div>`;
-  if(quoteReadOnly()){root.querySelectorAll('.chiffrage-fields input,.chiffrage-fields select,.chiffrage-fields textarea,.chiffrage-fields button:not([data-scope-toggle])').forEach(node=>{if(!node.closest('[data-tab-panel="compare"]'))node.disabled=true;});root.querySelectorAll('.chiffrage-rename input').forEach(node=>node.disabled=true);}
+  if(quoteReadOnly()){root.querySelectorAll('.chiffrage-fields input,.chiffrage-fields select,.chiffrage-fields textarea,.chiffrage-fields button:not([data-scope-toggle])').forEach(node=>{if(!node.closest('[data-tab-panel="compare"]'))node.disabled=true;});}
   for (const node of root.querySelectorAll('details[data-disclosure-key]')) if(disclosureState.has(node.dataset.disclosureKey))node.open=disclosureState.get(node.dataset.disclosureKey);
   for(const node of root.querySelectorAll('[data-module-search]'))if(searches.has(node.dataset.moduleSearch)){node.value=searches.get(node.dataset.moduleSearch);node.dispatchEvent(new Event('input',{bubbles:true}));}
   if(state.editorTab==='compare')filterComparisonCandidates();
@@ -1143,7 +1168,7 @@ function refreshFinancials() {
 function setValue(path, raw, isCheckbox = false) {
   if(path==='investmentTarget'){state.draft.investmentTarget=raw===''?null:Number(raw);state.dirty=true;return;}
   if(path==='investmentDiscount'){state.draft.investmentTarget=null;state.draft.investmentDiscount=raw===''?0:Number(raw);state.dirty=true;return;}
-  if (path === 'title') { state.title = raw; state.dirty=true; const title=root.querySelector('.chiffrage-rename>summary>span');if(title)title.textContent=raw; return; }
+  if (path === 'title') { state.title = raw; if(!state.quote)state.dirty=true; const title=root.querySelector('.chiffrage-rename>summary>span');if(title)title.textContent=raw; return; }
   state.dirty = true;
   const parts = path.split('.');
   if (parts[0] === 'service' || parts[0] === 'moduleService') {
@@ -1256,8 +1281,8 @@ async function chooseErp(choice, render = true) {
   if(render){state.dirty=true;renderEditor();}
 }
 
-async function load() {
-  if (state.loaded) { if(state.pendingCommune){await openPendingCommune();return;} const id=new URLSearchParams(location.search).get('quote');if(id&&id!==state.quote)await open(id);return; }
+async function load({restoreRoute=false}={}) {
+  if (state.loaded) { if(state.pendingCommune){await openPendingCommune();return;} const route=quoteRoute(location.href);if(route.id&&route.id!==state.quote)await open(route.id,{tab:route.tab});else if(route.id&&state.draft)await selectEditorTab(route.tab);else if(!route.id&&state.mode==='editor'){if(restoreRoute)renderList();else renderEditor();}return; }
   if (state.loading) return state.loading;
   state.loading = (async () => {
     root.innerHTML = `<p>${t('chiffrage.loading')}</p>`;
@@ -1273,9 +1298,9 @@ async function load() {
     state.catalog = catalog.catalog;
     state.quotes = quotes;
     state.loaded = true;
-    const linkedId=new URLSearchParams(location.search).get('quote');
+    const linked=quoteRoute(location.href),linkedId=linked.id;
     renderList();
-    if(state.pendingCommune)await openPendingCommune();else if(linkedId)await open(linkedId);
+    if(state.pendingCommune)await openPendingCommune();else if(linkedId)await open(linkedId,{tab:linked.tab});
     } catch (error) {
     notice(() => error.status === 401 ? '' : t('chiffrage.unavailable'), error.status !== 401);
     state.error = error.status !== 401;
@@ -1285,17 +1310,19 @@ async function load() {
   return state.loading;
 }
 
-async function open(id) {
+async function open(id,{tab='composer'}={}) {
   const row = await api('quote', undefined, { id });
   state.quote = row.id; state.revision = row.current_revision;
-  state.title=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);state.quoteArchiveReason=archiveReason(row);
+  state.title=row.title;state.savedTitle=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);state.quoteArchiveReason=archiveReason(row);
   state.draft = row.snapshot.input;state.draft.offer_date??=swissDate(row.created_at)||swissDate(); state.versions = row.snapshot.catalog_versions;
   const stored = await api('catalog', undefined, { versions: JSON.stringify(state.versions) });
   state.catalog = stored.catalog;
+  state.editorTab=tab;state.internal=tab==='rates';
   history.replaceState(history.state,'',quoteAddress(id));
-  state.editorTab = 'composer'; state.internal = false; state.dirty = false;
+  state.dirty = false;
   state.comparison=[];state.comparisonReference=null;state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
-  renderEditor({resetScroll:true});
+  if(tab==='compare'){await prepareComparison();seedComparisonFromDraft();}
+  renderEditor({resetScroll:true});if(tab==='compare')void loadComparison();
 }
 
 root.addEventListener('submit', async event => {
@@ -1384,6 +1411,7 @@ root.addEventListener('input', event => {
     if(query)scope?.querySelectorAll('.chiffrage-subdetail').forEach(detail=>{detail.open=[...detail.querySelectorAll('.chiffrage-module-entry')].some(node=>!node.hidden);});
     return;
   }
+  if(event.target.dataset.field==='title'){event.target.setCustomValidity('');if(!state.quote)setValue('title',event.target.value);return;}
   if(quoteReadOnly())return;
   const path = event.target.dataset.field;
   if (!path || !state.draft) return;
@@ -1603,10 +1631,7 @@ root.addEventListener('click', async event => {
   }
   const tab = event.target.closest('[data-editor-tab]');
   if (tab && state.mode === 'editor') {
-    if(tab.dataset.editorTab==='compare'){try{await prepareComparison();seedComparisonFromDraft();}catch(error){notice(()=>errorMessage(error),true);return;}}
-    state.editorTab = ({prestations:'composer',analysis:'offer'})[tab.dataset.editorTab]??tab.dataset.editorTab;
-    renderEditor();
-    if(state.editorTab==='compare')void loadComparison();
+    try{await selectEditorTab(tab.dataset.editorTab,{push:true});}catch(error){notice(()=>errorMessage(error),true);return;}
     const missing = tab.closest('.chiffrage-summary') ? root.querySelector('[data-tab-panel]:not([hidden]) [data-missing-days="true"]') : null;
     if (missing) { missing.scrollIntoView({ block: 'center', behavior: 'smooth' }); missing.focus({ preventScroll: true }); }
     else focusWorkspacePanel(root,state.editorTab);
@@ -1615,6 +1640,7 @@ root.addEventListener('click', async event => {
   const button = event.target.closest('[data-action],[data-compare-remove]');
   if (!button) return;
   const action=button.dataset.action;
+  if(action==='renameQuote'){await renameQuote();return;}
   if(button.dataset.compareRemove){state.comparison=state.comparison.filter(id=>id!==button.dataset.compareRemove);state.comparisonData=(state.comparisonData??[]).filter(row=>state.comparison.includes(row.id));++comparisonRequest;state.comparisonLoading=false;refreshComparisonView();return;}
   if(action==='openComparison') {button.disabled=true;try{state.comparisonReference=null;state.comparison=[];state.comparisonData=[];state.comparisonSearch='';state.comparisonIncludeArchives=false;await prepareComparison();renderComparison();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
   if(action==='clearComparison'){state.comparison=[];state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;refreshComparisonView();return;}
@@ -1896,13 +1922,13 @@ root.addEventListener('click', async event => {
         title: state.title + (duplicate ? ` — ${t('chiffrage.ui.copySuffix')}` : ''),
         manual_save:action==='save',catalog_versions: state.versions,
         input: state.draft, allow_incomplete: true });
-      state.quote = saved.id; state.revision = saved.revision; state.dirty=false;state.quoteArchived=false;
+      state.quote = saved.id; state.revision = saved.revision; state.savedTitle=state.title;state.dirty=false;state.quoteArchived=false;
       state.quoteStage=saved.workflow_stage??0;state.saveNumber=saved.save_number??0;
       history.replaceState(history.state,'',quoteAddress(state.quote));
       let listError = false;
       try { state.quotes = await api('list'); }
       catch { listError = true; }
-      { if (duplicate) state.title += ` — ${t('chiffrage.ui.copySuffix')}`;
+      { if (duplicate) state.title += ` — ${t('chiffrage.ui.copySuffix')}`;state.savedTitle=state.title;
         renderEditor();notice(()=>state.dirty?t('chiffrage.completion.unsaved'):listError?t('chiffrage.savedListUnavailable'):incomplete?localLabel('Enregistré. Des points restent à compléter ; les montants sont provisoires.','Gespeichert. Einige Angaben fehlen noch; die Beträge sind vorläufig.'):t('chiffrage.saved')); }
       return;
     }
@@ -1985,7 +2011,7 @@ document.addEventListener('prime:chiffrage-commune', event => {
 
 document.querySelector('[data-view="chiffrage"]').addEventListener('click', load);
 window.addEventListener('popstate', () => {
-  if (new URLSearchParams(location.search).get('view') === 'chiffrage') load();
+  if (new URLSearchParams(location.search).get('view') === 'chiffrage') void load({restoreRoute:true}).catch(error=>notice(()=>errorMessage(error),true));
 });
 subscribePreferences(name => {
   if (name === 'language') state.priceFeedback='';
@@ -1996,6 +2022,6 @@ subscribePreferences(name => {
 });
 if (new URLSearchParams(location.search).get('view') === 'chiffrage') load();
 
-root.addEventListener('toggle',event=>{if(event.target.matches?.('.chiffrage-rename')&&event.target.open){if(quoteReadOnly()){event.target.open=false;return;}const input=event.target.querySelector('input');input.dataset.before=input.value;input.focus();input.select();}},true);
-root.addEventListener('keydown',event=>{const detail=event.target.closest?.('.chiffrage-rename');if(!detail||!event.target.matches('input')||!['Enter','Escape'].includes(event.key))return;event.preventDefault();if(event.key==='Escape'){event.target.value=event.target.dataset.before??event.target.defaultValue;setValue('title',event.target.value);}detail.open=false;detail.querySelector('summary').focus();});
+root.addEventListener('toggle',event=>{if(event.target.matches?.('.chiffrage-rename')&&event.target.open){const input=event.target.querySelector('input');input.dataset.before=input.value;input.focus();input.select();}},true);
+root.addEventListener('keydown',event=>{const detail=event.target.closest?.('.chiffrage-rename');if(!detail||!event.target.matches('input')||!['Enter','Escape'].includes(event.key))return;event.preventDefault();if(event.key==='Enter'){void renameQuote();return;}event.target.value=state.quote?state.savedTitle:event.target.dataset.before??event.target.defaultValue;if(!state.quote)setValue('title',event.target.value);detail.open=false;detail.querySelector('summary').focus();});
 window.addEventListener('focus',()=>{if(state.authenticated&&state.mode==='list')void refreshBoard().catch(()=>{});});
