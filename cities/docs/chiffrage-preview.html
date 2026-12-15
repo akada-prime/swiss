@@ -85,7 +85,7 @@ if (!params.has('frame')) {
     if(params.get('noReference')==='1') delete input.reference;
     const result=calculateQuote(input,catalog);
     if(index===2 && params.get('incomplete')==='1')result.status='incomplete';
-    return {id:`synthetic-${index}`,title:`${input.name} — Variante ${index+1}`,archived:index===2,workflow_stage:index,workflow_order:index,population:input.dimensions.population,canton:input.canton,current_revision:index+1,commune_name:input.name,bfs_id:input.bfs_id,
+    return {id:`synthetic-${index}`,title:`${input.name} — Variante ${index+1}`,archived:index===2,archive_reason:index===2?'won':null,workflow_stage:index,workflow_order:index,population:input.dimensions.population,canton:input.canton,current_revision:index+1,commune_name:input.name,bfs_id:input.bfs_id,
       snapshot:{input,catalog_versions:{synthetic:'00000000-0000-4000-8000-000000000001'},result}};
   };
   const samples=[0,1,2].map(makeSample);
@@ -97,7 +97,7 @@ if (!params.has('frame')) {
     const target = new URL(url,location.href);
     if (target.hostname === 'www.wikidata.org') return fetchAsset(url,options);
     const action = target.searchParams.get('action');
-    if (!action && new URL(url).pathname.endsWith('/swiss-map-v1.json')) return fetchAsset(url,options);
+    if (!action && target.origin===location.origin) return fetchAsset(url,options);
     if (action === 'login') { expired=false;return response({session:'synthetic-session'}); }
     if (expired) return response({error:'Authentication required'},401);
     if (action === 'status') return response({authenticated:true});
@@ -105,7 +105,7 @@ if (!params.has('frame')) {
     if(action==='board')return response({version:1,column_titles:['Brouillon','Client','Finale'],quotes:[...samples,...(saved?[saved]:[])].filter(row=>!row.archived).map(({snapshot,...metadata})=>metadata)});
     if (action === 'list') {const scope=target.searchParams.get('scope')??'active';return listFailure?response({},503):response([...samples,...(saved?[saved]:[])].filter(row=>scope==='all'||Boolean(row.archived)===(scope==='archived')).map(({snapshot,...metadata})=>metadata));}
     if(action==='teamContacts')return response([]);
-    if(action==='setArchived'){const payload=JSON.parse(options.body),row=samples.find(row=>row.id===payload.id);if(!row)return response({},404);row.archived=payload.archived;return response({id:row.id,archived:row.archived});}
+    if(action==='setArchived'){const payload=JSON.parse(options.body),row=samples.find(row=>row.id===payload.id);if(!row)return response({},404);row.archived=payload.archived;row.archive_reason=payload.archived?(payload.reason??'paske'):null;return response({id:row.id,archived:row.archived,archive_reason:row.archive_reason});}
     if (action === 'quote' && params.get('snapshotFailure') === '1') return response({},503);
     if (action === 'quote') return response(samples.find(row=>row.id===target.searchParams.get('id'))??saved);
     if (action === 'save') {
@@ -124,10 +124,17 @@ if (!params.has('frame')) {
     return response({});
   };
   const tools=document.createElement('div'); tools.className='preview-tools';
-  tools.innerHTML='<button id="expired">Simuler une session expirée</button><button id="listFailure">Simuler une panne de liste après sauvegarde</button>';
+  tools.innerHTML='<button id="expired">Simuler une session expirée</button><button id="listFailure">Simuler une panne de liste après sauvegarde</button><button id="previewPdf">PDF de contrôle</button><span id="previewPdfStatus" role="status"></span>';
   document.body.prepend(tools);
   tools.querySelector('#expired').onclick=()=>expired=true;
   tools.querySelector('#listFailure').onclick=()=>listFailure=true;
+  tools.querySelector('#previewPdf').onclick=async()=>{
+    const offer=document.querySelector('.client-offer'),status=tools.querySelector('#previewPdfStatus');
+    if(!offer){status.textContent='Ouvre l’onglet Offre.';return;}
+    const button=tools.querySelector('#previewPdf');button.disabled=true;status.textContent='Préparation du PDF…';
+    try{const {downloadOfferPdf}=await import('../app/offer/pdf.js');await downloadOfferPdf(offer,{commune:'Commune démo',canton:'JU',bfs_id:6757,revision:1,offer_date:'2026-12-15'},{theme:'light',label:fr=>fr});status.textContent='PDF prêt.';}
+    catch(error){status.textContent='Échec PDF : '+error.message;}finally{button.disabled=false;}
+  };
   await import('../app/chiffrage/view.js');
   if(params.get('scenario')!=='loaded')document.dispatchEvent(new CustomEvent('prime:chiffrage-commune',{
     detail:window.PrimeCommunesRuntime.rows[0]}));

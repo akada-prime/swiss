@@ -14,8 +14,10 @@ test('archive and restore require editor authorization, validate booleans and us
   assert.equal((await post({id,archived:'true',expected_revision:2})).status,400);assert.equal(writes.length,0);
   assert.equal((await post({id,archived:true,expected_revision:2})).status,200);
   assert.equal(writes[0].url.searchParams.get('current_revision'),'eq.2');assert.equal(writes[0].method,'PATCH');
-  assert.deepEqual(Object.keys(writes[0].payload).sort(),['archived','updated_at']);
-  assert.equal((await post({id,archived:false,expected_revision:2})).status,200);assert.equal(writes[1].payload.archived,false);
+  assert.deepEqual(Object.keys(writes[0].payload).sort(),['archive_reason','archived','updated_at']);
+  assert.equal((await post({id,archived:false,expected_revision:2})).status,200);assert.equal(writes[1].payload.archived,false);assert.equal(writes[1].payload.archive_reason,null);
+  for(const reason of ['paske','won','lost']){assert.equal((await post({id,archived:true,reason,expected_revision:2,expected_archived:true,expected_reason:null})).status,200);assert.equal(writes.at(-1).payload.archive_reason,reason);assert.equal(writes.at(-1).url.searchParams.get('archive_reason'),'is.null');assert.equal(writes.at(-1).url.searchParams.get('archived'),'eq.true');}
+  assert.equal((await post({id,archived:true,reason:'mystery',expected_revision:2})).status,400);
   writes.length=0;
   for(const scope of ['active','archived','all']){await handler(new Request(`https://synthetic.supabase.co?action=list&scope=${scope}`,{headers}));}
   assert.equal(writes[0].url.searchParams.get('archived'),'eq.false');assert.equal(writes[1].url.searchParams.get('archived'),'eq.true');assert.equal(writes[2].url.searchParams.has('archived'),false);
