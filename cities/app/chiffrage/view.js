@@ -1,3 +1,4 @@
+import {applyErpReference,erpSelection} from './erp-reference.js?v=20261215-abacus-reference-r1';
 import {archiveReason,archiveLabel,archiveReasonOptions,archiveReasons} from './archive.js?v=20261215-feedback-r1';
 import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261215-feedback-r1';
 import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from '../offer/document.js?v=20261215-feedback-r1';
@@ -359,14 +360,15 @@ async function firstDraft(row) {
     Object.assign(state.draft.oracle,profile.technical_defaults?.oracle ?? {}); }
   changeProduct('innosolv', true, false);
   const erp = String(row.erp ?? '').toLowerCase();
-  if (/proconcept|pce/.test(erp)) chooseErp('pce', false);
-  else if (/abacus/.test(erp)) chooseErp('abacus', false);
+  if (/proconcept|pce/.test(erp)) await chooseErp('pce', false);
+  else if (/abacus/.test(erp)) await chooseErp('abacus', false);
   if (profile) { applyReference(state.draft, state.catalog, profile.id,{initializeScope:true});
     state.draft.primeLines=state.draft.primeLines.filter(line=>line.category==='hosting');
     state.draft.partners=[];
     const reserve=state.draft.services.find(line=>line.item_code==='reserve');
     if (reserve) { reserve.days=1; reserve.suggested_days=1; }
   }
+  applyErpReference(state.draft,state.catalog,'abacus',{force:true});
   state.title = `${row.name} — ${t('chiffrage.ui.variant')} ${1 + state.quotes.filter(quote => Number(quote.bfs_id) === Number(row.id)).length}`;
   state.revision = null;
   state.quote = null;
@@ -781,7 +783,7 @@ function composerSection() {
     ${discountSection()}
     <section class="chiffrage-section chiffrage-solutions"><h2>${localLabel('Logiciels retenus','Gewählte Software')}</h2>
     <div class="chiffrage-decision"><div><h3>${t('chiffrage.workspace.f8f770b589')}</h3><p class="chiffrage-helper">${t('chiffrage.workspace.b11d6c68f8')}</p></div><label class="chiffrage-choice chiffrage-toggle"><input type="checkbox" data-product="innosolv" ${products.includes('innosolv') ? 'checked' : ''}><span>innosolvcity</span></label></div>
-    <div class="chiffrage-decision"><div><h3>ERP</h3><p class="chiffrage-helper">${t('chiffrage.workspace.0c12310977')}</p></div>${choices('erp',[['pce','ProConcept'],['abacus','Abacus'],['both',t('chiffrage.workspace.90db01b4a5')],['none',t('chiffrage.workspace.b2ed82f1bf')]],erp,'data-erp')}</div>
+    <div class="chiffrage-decision"><div><h3>ERP</h3><p class="chiffrage-helper">${t('chiffrage.workspace.0c12310977')}</p>${products.includes('abacus')&&state.draft.erpReferences?.abacus?`<p class="chiffrage-helper">Abacus · ${escape(state.draft.erpReferences.abacus.label)}</p>`:''}</div>${choices('erp',[['pce','ProConcept'],['abacus','Abacus'],['both',t('chiffrage.workspace.90db01b4a5')],['none',t('chiffrage.workspace.b2ed82f1bf')]],erp,'data-erp')}</div>
     <div class="chiffrage-decision"><div><h3>${t('chiffrage.energyQuestion')}</h3><p class="chiffrage-helper">${t('chiffrage.energyLicenses')}</p></div>${choices('energy',[[true,t('chiffrage.yes')],[false,t('chiffrage.no')]],state.draft.energy ?? state.draft.modules.some(isEnergyModule),'data-energy',!products.includes('innosolv'))}</div>
     <button class="chiffrage-button quiet" data-editor-tab="modules">${t('chiffrage.workspace.97360022c6')} · ${state.draft.modules.length} →</button></section>
     ${projectVariables()}${technicalSection()}<div class="chiffrage-contracts">${hostingSection()}${lcmSection()}</div>
@@ -1234,41 +1236,24 @@ function changeProduct(key, checked, render = true) {
   if (render) renderEditor();
 }
 
-function chooseErp(choice, render = true) {
-  if(render)state.dirty=true;
-  const previousModules=structuredClone(state.draft.modules), previousServices=structuredClone(state.draft.moduleServices);
-  const wanted = choice === 'both' ? ['pce', 'abacus'] :
-    ['pce', 'abacus'].includes(choice) ? [choice] : [];
-  const hadAbacus = state.draft.products.includes('abacus');
-  state.draft.products = state.draft.products.filter(p => !['pce', 'abacus'].includes(p)).concat(wanted);
-  state.draft.modules = state.draft.modules.filter(item =>
-    item.vendor !== 'abacus' || wanted.includes('abacus'));
-  if (wanted.includes('abacus') && !hadAbacus) {
-    for (const item of state.catalog.items.filter(item => item.vendor === 'abacus' &&
-      item.product === 'ERP' && defaultModule(item,state.catalog,state.draft.reference?.id))) {
-      if (!state.draft.modules.some(row => row.vendor === 'abacus' && row.item_code === item.item_code)) {
-        state.draft.modules.push({ vendor: 'abacus', product: 'ERP', item_code: item.item_code });
-        addModuleService(`abacus/ERP/${item.item_code}`);
-      }
+let erpSelectionRequest=0;
+async function chooseErp(choice, render = true) {
+  const request=++erpSelectionRequest,draft=state.draft;
+  let catalog=state.catalog,versions=state.versions,active=null;
+  if(render&&['abacus','both'].includes(choice)&&!draft.products.includes('abacus')){
+    active=await api('catalog');
+    if(request!==erpSelectionRequest||state.draft!==draft)return;
+    if(active.active.abacus&&active.active.abacus!==versions.abacus){
+      versions={...versions,abacus:active.active.abacus};
+      const mixed=await api('catalog',undefined,{versions:JSON.stringify(versions)});
+      if(request!==erpSelectionRequest||state.draft!==draft)return;
+      catalog=mixed.catalog;
     }
   }
-  if (state.draft.products.includes('innosolv')) {
-    state.draft.modules = state.draft.modules.filter(item => item.vendor !== 'innosolv' ||
-      item.product !== 'Gemeinde' || !['21', '22'].includes(item.item_code));
-    for (const code of [wanted.includes('abacus') ? '21' : null,
-      wanted.includes('pce') ? '22' : null].filter(Boolean)) {
-      if (state.catalog.items.some(item => item.vendor === 'innosolv' &&
-        item.product === 'Gemeinde' && item.item_code === code)) {
-        state.draft.modules.push({ vendor: 'innosolv', product: 'Gemeinde', item_code: code });
-        addModuleService(`innosolv/Gemeinde/${code}`);
-      }
-    }
-  }
-  state.draft.moduleServices = state.draft.moduleServices.filter(line =>
-    state.draft.modules.some(item => line.item_code ===
-      `${item.vendor}/${item.product}/${item.item_code}`));
-  retainRemoved(state.draft, previousModules, previousServices);
-  if (render) renderEditor();
+  const selected=erpSelection(state.draft,catalog,choice,{reference:render});
+  state.catalog=catalog;state.versions=versions;state.draft=selected;
+  if(active)state.activeVersions=active.active;
+  if(render){state.dirty=true;renderEditor();}
 }
 
 async function load() {
@@ -1466,7 +1451,7 @@ root.addEventListener('change', async event => {
     renderEditor(); return;
   }
   if (event.target.dataset.product) { changeProduct(event.target.dataset.product, event.target.checked); return; }
-  if (event.target.dataset.erp) { chooseErp(event.target.dataset.erp); return; }
+  if (event.target.dataset.erp) {try{await chooseErp(event.target.dataset.erp);}catch(error){renderEditor();notice(()=>errorMessage(error),true);}return;}
   if (event.target.dataset.module) {
     const previousModules=structuredClone(state.draft.modules), previousServices=structuredClone(state.draft.moduleServices);
     const [vendor, product, item_code] = event.target.dataset.module.split('/');
