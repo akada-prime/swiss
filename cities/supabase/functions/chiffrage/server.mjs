@@ -79,6 +79,7 @@ async function db(path, { method = 'GET', payload, query = {}, single = false,
   }, body: payload == null ? undefined : JSON.stringify(payload) });
   if (!response.ok) {
     const detail = await response.text();
+    if(detail.includes('Quote archived')){const error=new Error('Quote archived');error.status=423;error.code='quoteArchived';throw error;}
     if(detail.includes('Quote finalized')){const error=new Error('Quote finalized');error.status=423;error.code='quoteFinalized';throw error;}
     if (response.status === 409 || detail.includes('Revision conflict')) {
       const error = new Error('Revision conflict'); error.status = 409; throw error;
@@ -351,10 +352,24 @@ export default async function handler(request) {
     if(action==='saveTeamContact'&&request.method==='POST')return await saveTeamContact(await body(request));
     if (action === 'moduleCatalog' && request.method === 'GET') return json(await managedCatalog());
     if (action === 'saveModuleCatalog' && request.method === 'POST') return await saveManagedCatalog(await body(request));
-    if (action === 'list' && request.method === 'GET')
-      return json(await db('chiffrages',{query:{select:'*',order:'workflow_stage,workflow_order,created_at',limit:'500'}}));
+    if (action === 'list' && request.method === 'GET') {
+      const scope=url.searchParams.get('scope')??'active';
+      if(!['active','archived','all'].includes(scope))return fail('Invalid list scope',400);
+      const rows=[];
+      for(let offset=0;;offset+=500){
+        const page=await db('chiffrages',{query:{select:'*',order:'workflow_stage,workflow_order,created_at,id',limit:'500',offset:String(offset),...(scope==='all'?{}:{archived:scope==='archived'?'eq.true':'eq.false'})}});
+        rows.push(...page);if(page.length<500)break;
+      }
+      return json(rows);
+    }
+    if(action==='setArchived' && request.method==='POST'){
+      const p=await body(request);
+      if(!uuidPattern.test(p.id??'')||typeof p.archived!=='boolean'||!Number.isInteger(p.expected_revision)||p.expected_revision<1)return fail('Invalid archive request',400);
+      const rows=await db('chiffrages',{method:'PATCH',returning:true,query:{select:'id,archived,current_revision',id:`eq.${p.id}`,current_revision:`eq.${p.expected_revision}`},payload:{archived:p.archived,updated_at:new Date().toISOString()}});
+      return rows.length?json(rows[0]):fail('Revision conflict',409);
+    }
     if(action==='board' && request.method==='GET'){
-      const [[board],quotes]=await Promise.all([db('chiffrage_board',{query:{select:'version,column_titles'}}),db('chiffrages',{query:{select:'*',order:'workflow_stage,workflow_order,created_at',limit:'500'}})]);
+      const [[board],quotes]=await Promise.all([db('chiffrage_board',{query:{select:'version,column_titles'}}),db('chiffrages',{query:{select:'*',archived:'eq.false',order:'workflow_stage,workflow_order,created_at',limit:'500'}})]);
       return json({...board,quotes});
     }
     if(action==='moveQuote' && request.method==='POST'){
@@ -411,6 +426,7 @@ export default async function handler(request) {
     }
     return fail('Unknown operation', 404);
   } catch (error) {
+    if(error.code==='quoteArchived')return json({error:'Quote archived',code:'quoteArchived'},423);
     if(error.code==='quoteFinalized')return json({error:'Quote finalized',code:'quoteFinalized'},423);
     const detail = calculationError(error);
     if (detail) return json({ error: 'Calculation requires attention', ...detail }, 422);

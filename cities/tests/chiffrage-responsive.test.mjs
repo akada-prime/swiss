@@ -24,7 +24,8 @@ test('seller identity is compact and separate from the public commercial hero', 
   assert.match(hero,/workspaceIdentity\(/);
   assert.doesNotMatch(hero,/offerHero\(|offerFigures\(/);
   assert.doesNotMatch(offer,/chiffrage-offer-summary/);
-  assert.match(client,/offerBanner\(hero,offerFigures/);
+  assert.match(client,/renderOfferDocument\(/);
+  assert.match(readFileSync(new URL('../app/offer/document.js',import.meta.url),'utf8'),/offerBanner\(hero,offerFigures/);
   assert.match(readFileSync(new URL('../app/styles/offer.css',import.meta.url),'utf8'),/\.chiffrage-offer-summary/);
   assert.doesNotMatch(offer,/Lecture du prix|Votre périmètre/);
   assert.doesNotMatch(client,/Lecture du prix|Votre périmètre/);
@@ -50,7 +51,7 @@ test('shared Prime controls and quote typography do not require cascade override
   assert.match(css, /chiffrage-mobile-summary-figures :is\(strong,\.prime-investment-equation\)\s*\{[^}]*font-size:30px/);
   assert.match(skin, /html\[data-skin="helvetia"\][\s\S]*?--pc-field-bg:#eaf0f5;--pc-field-border:#8193a3/);
   assert.doesNotMatch(view, /class="chiffrage-saved-formula"/);
-  assert.match(index, /main\.css\?v=20261204-population-r1/);
+  assert.match(index, /main\.css\?v=20261215-workspace-r1/);
 });
 
 

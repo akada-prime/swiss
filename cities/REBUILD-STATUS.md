@@ -1,5 +1,20 @@
 # État de reprise — Prime Communes 2.0
 
+> **Offre, comparateur et archives · 15.12.2026.** Composition complète partagée
+> entre l'onglet Offre en direct et le lien client ; les outils de préparation
+> restent repliables, le texte commercial reste propre au lien client.
+> Dashboard sur sélection explicite de six dossiers au maximum, toutes communes,
+> indicateurs cochables et prestations en Jours / CHF / Jours + CHF.
+> Archives accessibles par un vrai bouton ; retrait du Kanban réversible,
+> consultation protégée et restauration. Réutilisation du champ archived existant,
+> contrôle de révision et garde SQL contre les sauvegardes d'onglets obsolètes.
+> Aucun tarif changé, aucune archive automatique, aucune source historique importée.
+> 323 tests et build réussis, six largeurs et parcours desktop/Natel vérifiés.
+> Fonction Chiffrage v45 déployée ; 24 fichiers distants vérifiés identiques au
+> bundle attendu, authentification conservée.
+> Référence : docs/chiffrage-dashboard-archives.md. Compteur attendu #740.
+
+
 > **Références PCE / Oracle · 11.12.2026.** Nouvelle grille documentaire dans
 > le catalogue commercial protégé `prime-license-references-20261211`, montants
 > unitaires et maintenances, sans prix réels dans le dépôt. Libellé dédié dans

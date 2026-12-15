@@ -171,9 +171,11 @@ test('internal quote and customer projection share the same price taxonomy',()=>
   const view=readFileSync(new URL('../app/chiffrage/view.js',import.meta.url),'utf8');
   const client=readFileSync(new URL('../app/client-offer.js',import.meta.url),'utf8');
   assert.match(view,/commercialPriceGroup\(line\)===key/);
-  assert.match(client,/offerPriceGroups/);
-  assert.match(client,/offerScope/);
-  assert.match(client,/offerBreakdown/);
+  const shared=readFileSync(new URL('../app/offer/document.js',import.meta.url),'utf8');
+  assert.match(client,/renderOfferDocument/);
+  assert.match(shared,/offerPriceGroups/);
+  assert.match(shared,/offerScope/);
+  assert.match(shared,/offerBreakdown/);
   assert.match(client,/\[1,2\]\.includes\(offer.version\)/);
   assert.equal(offerPriceGroups.length,11);
   assert.ok(publicPriceBreakdown([{family:'lcm',annual_pv:8000,investment_pv:0}])

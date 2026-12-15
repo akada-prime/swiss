@@ -1,9 +1,6 @@
 /* Standalone publication shell. Presentation belongs to offer.css. */
 .client-offer-page{margin:0;background:var(--skin-page);color:var(--skin-text)}
 .client-offer-shell{width:min(1180px,100%);margin:0 auto;padding:clamp(0px,3vw,44px) clamp(0px,3vw,32px) var(--offer-space-12);min-height:100dvh}
-.client-offer{border-radius:clamp(0px,1.8vw,20px);overflow:hidden;border:1px solid var(--skin-border-soft);box-shadow:var(--skin-shadow)}
-.client-offer-footer{display:grid;justify-items:center;gap:var(--offer-title-gap);padding:var(--offer-space-6) var(--offer-gutter);text-align:center;color:#c2d1e4;background:#132137;font-size:14px;border-top:1px solid #ffffff22}
-.client-offer-footer p{margin:0;line-height:1.5}
 .client-offer-loading{padding:var(--offer-space-8);text-align:center;color:var(--skin-secondary)}
 .client-offer-message{max-width:680px;margin:10vh auto;padding:var(--offer-space-8);border-radius:18px;background:#101c34;color:#fff}
 .client-offer-message h1{font-size:clamp(29px,5vw,42px);margin:var(--offer-space-6) 0 var(--offer-title-gap);color:#fff}
@@ -25,10 +22,8 @@
 
 @media(max-width:850px){
  .client-offer-shell{padding:0 0 var(--offer-space-12)}
- .client-offer{border:0;border-radius:0}
  .client-offer-toolbar{padding:var(--offer-space-3) var(--offer-gutter)}
 }
 .client-pdf-print{background:#fff;color:#14263f;border-color:#8d9caf}
-.client-offer-footer{display:flex;justify-content:center;flex-wrap:wrap}
 .client-offer-footer>p{flex-basis:100%}
 .client-pdf-render-frame{position:fixed;left:-10000px;top:0;width:960px;height:1400px;border:0;pointer-events:none;z-index:-1}

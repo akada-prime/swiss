@@ -41,3 +41,24 @@ Pas de contrôle visuel réel ni de capture comparative réalisés. Télécharge
 À vérifier avant intégration : interne/public à 360, 390, 430, 768, 1366 et 1920 px, clair/sombre/auto, FR/DE, lisibilité du 1, carte et armoiries, continuité du bandeau, grands montants, débordements, dépliage/repliage LCM ; navigation et édition internes ; partage/copie/ouverture/révocation/compteur avec une session autorisée ; lien existant de Ballaigues r4.
 
 Ne pas considérer la finition graphique comme validée tant que cette recette n'est pas faite. Aucun changement de données ou migration requis.
+
+
+## 15 décembre 2026 · composition commune et aperçu vivant
+
+`app/offer/document.js` assemble désormais le document complet à partir de la
+projection publique : bandeau, trois chiffres, budget annuel, logiciels retenus,
+options au même endroit, ventilation et interlocuteurs. Les deux entrées
+emploient ce propriétaire et les mêmes formatteurs CHF. Le texte de présentation
+commerciale est injecté uniquement par la page client. Les commandes internes,
+la préparation des options et le détail interne restent dans leur enveloppe.
+
+`app/offer/projection.js` possède l'allowlist des champs publiables. Le serveur
+réexporte son ancien contrat ; le poste interne passe les valeurs courantes du
+formulaire à `offerFromDraft`, sans sauvegarde ni publication. Un dossier partiel
+peut être consulté avec un bandeau provisoire, mais reste non publiable.
+Le graphe chargé par la page publique n'importe ni cette projection, ni le moteur,
+ni le stockage privé. Les publications existantes restent des snapshots figés.
+
+La projection conserve aussi les prix Gold et Platinum enregistrés quand Platinum
+est retenu, si leur montant se réconcilie avec la ligne sélectionnée. Aucun prix
+alternatif n'est inventé en cas de dérogation ou de référence manquante.
