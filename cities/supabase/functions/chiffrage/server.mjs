@@ -365,6 +365,12 @@ export default async function handler(request) {
       }
       return json(rows);
     }
+    if(action==='renameQuote' && request.method==='POST'){
+      const p=await body(request);
+      if(Object.keys(p).some(key=>!['id','title','expected_title','expected_revision'].includes(key))||!uuidPattern.test(p.id??'')||typeof p.title!=='string'||!p.title.trim()||p.title.trim().length>180||typeof p.expected_title!=='string'||!p.expected_title||p.expected_title.length>180||!Number.isInteger(p.expected_revision)||p.expected_revision<1)return fail('Invalid quote title',400);
+      const rows=await db('chiffrages',{method:'PATCH',returning:true,query:{select:'id,title,current_revision,updated_at',id:`eq.${p.id}`,current_revision:`eq.${p.expected_revision}`,title:`eq.${p.expected_title}`},payload:{title:p.title.trim(),updated_at:new Date().toISOString()}});
+      return rows.length?json(rows[0]):fail('Revision conflict',409);
+    }
     if(action==='setArchived' && request.method==='POST'){
       const p=await body(request);
       if(!uuidPattern.test(p.id??'')||typeof p.archived!=='boolean'||!Number.isInteger(p.expected_revision)||p.expected_revision<1)return fail('Invalid archive request',400);

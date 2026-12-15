@@ -29,6 +29,8 @@ if(query.get('surface')==='client'){input.hosting.synergy=true;input.investmentT
 input.client_options=catalog.parameters.prime_options.slice(1).map(row=>({key:'prime/Options/'+row.item_code,label_fr:row.label_fr,label_de:row.label_de,days:row.days,benefit_fr:'',description_fr:''}));
 input.module_groups={'prime/Options/prime-demo':'Options interfaces','prime/Options/prime-option-0':'Options interfaces','prime/Options/prime-option-1':'Options ProConcept'};
 let saved={id:'synthetic',title:'Commune de démonstration — Variante de recette',commune_name:input.name,bfs_id:5744,population:1200,canton:'VD',current_revision:1,workflow_stage:0,save_number:0,snapshot:{revision:1,input,catalog_versions:{commercial:'synthetic'},result:calculateQuote(input,catalog)}};
+if(query.get('locked')==='client')saved.workflow_stage=2;
+if(query.get('locked')==='archive'){saved.archived=true;saved.archive_reason='won';}
 window.SUPABASE_URL='https://synthetic.invalid';
 window.PrimeCommunesRuntime={escapeHtml:value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),rows:[{id:5744,name:input.name,canton:'VD'}]};
 window.openDrawer=()=>{};
@@ -45,6 +47,7 @@ window.fetch=async(url,options={})=>{
   else if(action==='moduleCatalog')data={version:'synthetic',catalog,parents:[],module_contents:[],prime_options:catalog.parameters.prime_options};
   else if(action==='saveModuleCatalog'){const body=JSON.parse(options.body);catalog.parameters.prime_options=body.prime_options;catalog.parameters.module_contents=body.module_contents;data={version:'synthetic-2',catalog,parents:[],module_contents:body.module_contents,prime_options:body.prime_options};}
   else if(action==='savePrimeLayout'){const body=JSON.parse(options.body);catalog.parameters.prime_layout={...body.layout,revision:crypto.randomUUID()};data={version:'synthetic',catalog,parents:[],module_contents:[],prime_options:catalog.parameters.prime_options};}
+  else if(action==='renameQuote'){const body=JSON.parse(options.body);if(body.expected_title!==saved.title||body.expected_revision!==saved.current_revision)return new Response(JSON.stringify({error:'Revision conflict'}),{status:409});saved.title=body.title.trim();data={id:saved.id,title:saved.title,current_revision:saved.current_revision};}
   else if(action==='list')data=[saved];
   else if(action==='quote')data=structuredClone(saved);
   else if(action==='board')data={version:saved.workflow_version??1,column_titles:columnTitles,quotes:[saved]};
