@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "radar-state-v1",
-    "generatedAt": "2026-12-10T20:53:35.566Z",
+    "generatedAt": "2026-12-14T22:40:34.174Z",
     "mode": "deterministic-watch",
     "bootstrapDays": null,
     "notice": "Mesures issues du dernier passage mécanique. Une erreur de source n’est jamais comptée comme un silence."
@@ -20,28 +20,28 @@
     "unchanged": 0
   },
   "detection": {
-    "changes": 2,
-    "newDocuments": 21,
+    "changes": 4,
+    "newDocuments": 1756,
     "pendingCandidates": 200,
     "bootstrapDays": null,
-    "bootstrapCandidates": 3
+    "bootstrapCandidates": 72
   },
   "analysis": {
     "analyzed": 8,
     "published": 8
   },
   "economy": {
-    "requests": 8,
+    "requests": 13,
     "notModified": 0,
     "unchanged": 0,
-    "downloaded": 7,
+    "downloaded": 10,
     "aiCalls": 0
   },
   "sourceState": {
     "simap-romandie": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-10T20:53:33.864Z",
-      "lastSuccessAt": "2026-12-10T20:53:33.865Z",
+      "lastCheckAt": "2026-12-14T22:40:28.086Z",
+      "lastSuccessAt": "2026-12-14T22:40:28.087Z",
       "seenIds": [
         "98f97c4149ff1b865f85ed7aa700d9af48131e844712b39fd5c5a9ce5a85f25e",
         "edf276fecedf7cbb0aa7785a79652413ea7e02282fe939b2fccc007ff6769446",
@@ -1811,21 +1811,72 @@
         "566e8dc27e5dd17a824d479aaee708bbe20480cc90780ed1af36f89a6486fbeb",
         "0ed730675919fe2038b55cd52d67a6eef98eef9009aa2dc4d7b0e73d314ed93f",
         "e4a128b8c35e7b81a77d7a5ae956bd1fde9c28279e511c4efef4ba17f91d539c",
-        "ae3de91819cd7af5b83538bacd46c92fc19601660f4f5977f795aa4f3f96f5db"
+        "ae3de91819cd7af5b83538bacd46c92fc19601660f4f5977f795aa4f3f96f5db",
+        "cddcb9fca8d9c927848d4366dcda21db16be2cadf8743af02264500f6c314195",
+        "079662ce6bab3d98ec27f05ba45283c3277074004a20133ca6168eb3646d2434",
+        "0e833e14036d753d76ed0fcb4fe9ad6517041316ed9fe17439517e1fdb349ea9",
+        "fc4d7158ccfce8170516985822e8f04637768c5194d8b29ea563d2d5dd95d16b",
+        "53e71719ea8d17a9ef69407c5606c29721e5ec667092f0eadb0fe76e77ba2252",
+        "8c8212d1b80434720945116c8e037cc7c3936f1ecc23d9e8181ffd34557e7e3b",
+        "cac12b1bea1477fadfffe2e22e27959cd10a5eed53670f6620a4ec7ee23768a7",
+        "f8e312d36ca8701d0efc9f5b8f8ae497f00eaf1e91a3b7d109891d86674e5bed",
+        "f4e2c8ac78799c5c0a7f4ea6ec8a4f1c5aad91d330686bbe043318e0ed47da3a",
+        "f08d46b200cb538251d7438c4d37e824dd2b8a4d5ea2cccf5272df041e3ef87b",
+        "2b3c14d6525b97332e31f76e2b1caaacb840a7a0993017b6ec94f02d136393eb",
+        "1dc19eb5dfa3a74a9cdc30e97424c7c723d3443294838a17b7a505e442ef7c99",
+        "9165ecb5ea2e49eca2aed78c6ea787c2fade6dd77931e927f3c47aeb2ba89ff8",
+        "dfaed33311320ad2bf3e28e1cc6c8710692ebf3cd92820b0bb7020aea4abaaec",
+        "f2d340c899b5c51d6ccb806d54f315b48e34ccbb0106291a3599368c8488530b",
+        "2cae9db3ddac1156ad21c4f43f2ad0d736fefa5c01c807f29a14dc7045b33b38",
+        "f86385f9522cf33656bcddb4844d2a250b5f1dcdf768f7b155dea98d3a46a4fd",
+        "268b2de162a15dca8a0ff085c9bca04dca223d413990e60b96b53b189a41858f",
+        "316b5655e144d2a05be237f97ce62c7ebddb56142ce396db04a45c54b7103c25",
+        "e58cbb70ad6c22f58511f02eb7cc16f1a57e496009fe1678b59d9c693e7aa5d9",
+        "58eb0f7058ca7cf7e223589134c35e42e5bb91fb96ca5c2c01fc3743bf452fef",
+        "42bda56952863075b38082525334c509c2a4c240d1d5a1cc76a4f4ea956dd742",
+        "095f2b3ae5fe3164b387a454b1f6b113fa7e890c63239955d2f41ba47f8e2bcd",
+        "4a5ef540a8d0f42f7a6ecce79a5fc49b59ead46f97b6b9fbfac7d4739b2ade4a",
+        "f28a635cb3d1252ee473b1f5fc87e4795a806ef967d4c475dab2e3a696f355b8",
+        "d3860a8441c3fb270498dde0fb7d8de3f86da0950a66ec47edf10c4b6c0af000",
+        "aa5d47e6a42b2e4d297bb94edfc40d8f81661a252324c91b9806f7f83265a1e4",
+        "06df25e04c0efe449f459f6cb3ab0c96ea10e63651397afea0a001a7da8920f4",
+        "6a159f225d48f387072130edb2ddd227ad8169e7d35fc7ce625784f494a033b5",
+        "455205670294fb01de5375cbe2c30b9af737ec2b8d64f31400475a2eb271dc8d",
+        "33283484743637682124d033638ebb7cb451c78f2c3a367c429d60efe211c101",
+        "a31b966816fe2c38a0dc4b9f1b681ccf2601d8c2863550bf895a7854bc757ceb",
+        "2c9027296fb9b3ad161206675132c183ca2256c8eea7cbace969c415e63e45c6",
+        "9756ad54cd4ff13277edc3d2f27e6096b1c979663d5b78dd7704a7604587bac0",
+        "c607a71e95dbfa050f02dcfdc7a2955cdb6594846b10eb4558c65ccb4d502967",
+        "b9cf34a333b547f10da5b9a4c513746d0c3ea3cf5436b74aed97ea3e0e88fbf0",
+        "c3c64e80da306f5d4f76599cc3f921950d36574af6188c59c90d4b5b8dab82ad",
+        "1d7c1ed8bd1dbd9d5b6fe97076052d2244b3735c3097478412b2c4f6c356efb3",
+        "7a3cc30b210aca7af6e66b64b05501d2bf6b21c4e1885dcafb299000235b607c",
+        "f09ff777d76316e3be50211bf2b7dc522f2fae60e905c5ef3aa801f2d39e146c",
+        "7277af8bd18ea8a00754c822475fcfe819bc1755df26565c71832bad01d9cd65",
+        "9f244b5f273cd691f5f6bf7ea08968db2b433b141d305de5f6b134088112f4ab",
+        "a61ed22129ae2bf7a2035a81b712e7274538813d0a6a9f088212e5150c42916d",
+        "b84d3c4eef60a5d5d07127b645ba35bf05751af1412010aa78927d8632878072",
+        "0ca88cdacf513bffcb95c6f4a9e1879ada671d203b9f12474dbb255cd7ff185e",
+        "3b421d739595d2a280a3d1d9eb9f38e9b8760aa497a9adf83c22c6dea41b3c05",
+        "8414a1678f59e3c72a3f4b101c8c9d823d529c5c96eca8c39f8daaab85f2815a",
+        "b2071484fe68620132dcd3174147408501273ccda7153bea884c0b6b439a5f92",
+        "8bb5ffe797eb1d91183a65e9cbb5adf51962209bb307fd469a9fb24620466ee4",
+        "cb1e95498aa16775264eec371da434c67ed02c95ea2b812c46790296a3c47a87",
+        "3e37df578fa7865abcf36b9a8dae8064ebc834e019c53ecf4310d725be37086a"
       ],
-      "itemCount": 100,
+      "itemCount": 115,
       "error": null,
       "baselined": true,
       "intervalHours": 24,
-      "nextCheckAt": "2026-12-11T20:53:33.865Z"
+      "nextCheckAt": "2026-12-15T22:40:28.087Z"
     },
     "yverdon-preavis": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-09T18:58:06.953Z",
-      "lastSuccessAt": "2026-12-09T18:58:06.953Z",
+      "lastCheckAt": "2026-12-14T22:40:30.262Z",
+      "lastSuccessAt": "2026-12-14T22:40:30.262Z",
       "etag": null,
       "lastModified": null,
-      "fingerprint": "9b8b50706632632342748ce9f90bdaf990b482c9a14048e402f2196e8e89ae2c",
+      "fingerprint": "59ac54fd5102df1debcd5a8e6e2f61151fdaa19d7907534b8eb617bf068f1f14",
       "seenIds": [
         "94ba7b2d1158f6c8298781cdd6176e8b80c8b6f0913064573ff6271d042098fc",
         "7baeee32d7b2ecc9619fd3277e8fc865290428346f302013db38c3617f68466a",
@@ -3328,19 +3379,19 @@
         "410708538526cc83d989b7e0ffdc99423449a10b78f4ef2e5cc1ab81bce7acc0",
         "04aefd9d3d3cfc161dd46dad90b50bc3346ccbaa1415bd57987bdce0409c7b79"
       ],
-      "itemCount": 3210,
+      "itemCount": 3212,
       "error": null,
       "baselined": true,
       "intervalHours": 48,
-      "nextCheckAt": "2026-12-11T18:58:06.953Z"
+      "nextCheckAt": "2026-12-16T22:40:30.262Z"
     },
     "gland-preavis": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-10T20:53:35.565Z",
-      "lastSuccessAt": "2026-12-10T20:53:35.565Z",
+      "lastCheckAt": "2026-12-14T22:40:32.151Z",
+      "lastSuccessAt": "2026-12-14T22:40:32.151Z",
       "etag": null,
       "lastModified": null,
-      "fingerprint": "afb73c1363584d7820b12326c2a228b246e7dba638a88428a60cc996218f9512",
+      "fingerprint": "e4d117e31cf7d853c503d5cf2cf7245cca605d23355802d4a86c34abbf88def3",
       "seenIds": [
         "c3f94949352d8115b83c14d6bd01e721257fe3c3f1192c564ece4d1bb57d7815",
         "bb4a977ebf6106dffdf712a71e92b7706e969955aaf67ac97e7ab2d3a55dbfbf",
@@ -3625,21 +3676,28 @@
         "a71ea84eb6203c99432d7e8b766325271e68d2cc649e44c999adf2960cb128e1",
         "2ea36ce9d182b2f22e86cb1b8ae8f6a4a16bd456dff5bf6b6a068891c4dafb28",
         "8b2d627d0344918d7de24a8bb094463332a5b26db99cee970e9e1387d2d9602e",
-        "476246cd9cded142d1be9aad123c6a31bc1d5e82775f98750d4086011a94c7a5"
+        "476246cd9cded142d1be9aad123c6a31bc1d5e82775f98750d4086011a94c7a5",
+        "7265fd756eaae7cc23953e2567c0ce3e82ecfa7a090fffc560fa9aa89eb06bc1",
+        "5362e23b13ec9002d96b1a5504fd742fd9f86dfb38279e42482fdd554ea6810d",
+        "003383ec167c6d82a0b9187c39799333acceb965fad58d6a46957448ae89ae5a",
+        "524e6b82f60bca0e4053a6d26338523ab7ef9797e33f43e0b0c1a1827254b0b5",
+        "efc2888917af69a8e1d292d2dc1f6f068cc19c7912dfa4446154f66663baf1d7",
+        "9845a9dd1ee8b8f1a1c1280cd96258c0ac1c2fe3ff96b2cf077a057ed188a9ad",
+        "48ca8231dc8bc17eef2d68dccdd9e3ddf0f1c4b8c452994c5f06b94d3865d9e7"
       ],
-      "itemCount": 273,
+      "itemCount": 279,
       "error": null,
       "baselined": true,
       "intervalHours": 48,
-      "nextCheckAt": "2026-12-12T20:53:35.565Z"
+      "nextCheckAt": "2026-12-16T22:40:32.151Z"
     },
     "monthey-conseil": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-09T18:58:09.193Z",
-      "lastSuccessAt": "2026-12-09T18:58:09.193Z",
+      "lastCheckAt": "2026-12-14T22:40:34.174Z",
+      "lastSuccessAt": "2026-12-14T22:40:34.174Z",
       "etag": null,
       "lastModified": null,
-      "fingerprint": "69a964ac6a876897654643e4d987c0286651d49b56fdb8ef635491f7e9061adb",
+      "fingerprint": "e5adf5ee9880bd2ea9e83c39531211f0ebabd16a1b51b4e492e20bcb6b898e2b",
       "seenIds": [
         "a4607d8dd66b8a097d9a9a9fda24ed173899e124f9104e9b7240dcb5a5ed75b4",
         "e789a69b04be1d93054c34ce6eb5f25683fc7f849f3bc7e885f3438001f98e7a",
@@ -3915,13 +3973,29 @@
         "b7b58bef353e9fe47a7ffd3700c558a7e50e06435cab8beca007ab5a874baeae",
         "d78304572dbe4a5ffdbc434dee1493be22ff9f138f029bb33dbec8fd78d91fb9",
         "24d48656e7dd94126aee1920d665dff7c8469a234502fae2f6b41652fabdbb8f",
-        "a6e6d4994092811b4e5a212e4f6b3c776968e594f2821154a75942a9594b2431"
+        "a6e6d4994092811b4e5a212e4f6b3c776968e594f2821154a75942a9594b2431",
+        "21727788ff7a15b66517451db8753b2aa120ab5f62806691a216182e4fd69b15",
+        "5d67b12c85ed81215a889d4beebf068916e22fb2564decb13b002ee288e2ab09",
+        "b15089c1bf8ace0ca7dd11a89b70ac2ed82b291f3f20ad74649e33015b5c987f",
+        "1223e619c8eef6d304dee4593dec3894369e0f8eedbfae7d6363e6b2825380bf",
+        "8a4befdee3205757fb7c3cf8709c4aa13978633802bcb86dae0f18214eabedbe",
+        "8089a5875018c663cb00fa37362e8249023391c61a8045f0c347dcf4e016f787",
+        "0d5e7f647ef66eba677ea640a5f73f3fa7615bb6c961a053b72ac3c75e97d6c2",
+        "43ec5ced19cac64a48f21b549311d7777f62451e6eaae8e4c075ea3638834fc1",
+        "1b3a9bcc1ecd700f85b733fad0148487c21715e6f7b806f68bf90fcdbd91ba0a",
+        "36c93e848d08cf1713446142cfcf04845ab9190d4281f2cf03a58daa63d0f558",
+        "747210db44527c9188325802a280d1516d4a399d9867dd7259167c4f5b9f18e1",
+        "6e65509b7a02a42d390a7c4b748ec5fea0680d783897784264a8dc829cb6dea4",
+        "1898082c643e1155edf48815efc2ecd7f2913c965f77c10670f53a1b17208a06",
+        "2e0392d3d8cba268550c3a89fc750c3f5dea4296a2345d4dca62a5b3a4c74584",
+        "ed1c4a09e9b2e994002ab453314ac91c98c90e5567f6bb48078fbe72792416aa",
+        "75c9202b7c46cb2d4ac0c2aa5c855c4316233fdd2a032f55c10201ebbf7f181f"
       ],
-      "itemCount": 273,
+      "itemCount": 288,
       "error": null,
       "baselined": true,
       "intervalHours": 48,
-      "nextCheckAt": "2026-12-11T18:58:09.193Z"
+      "nextCheckAt": "2026-12-16T22:40:34.174Z"
     }
   }
 }

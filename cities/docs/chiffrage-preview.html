@@ -9,10 +9,10 @@
 // Isolated QA fixture: invented prices and an in-memory API, never production data.
 const params = new URLSearchParams(location.search);
 if (!params.has('frame')) {
-  document.body.innerHTML = `<h1>Aperçu du chiffrage</h1><p class="preview-note">Commune et prix fictifs. Les sauvegardes de cet aperçu restent en mémoire.</p><div class="preview-tools"><label>Largeur <select id="width">${[360,430,768,1366,1920,2560].map(w => `<option ${w===1366?'selected':''}>${w}</option>`).join('')}</select></label><label>Apparence <select id="skin"><option value="prime-darkweb">Prime Dark</option><option value="helvetia">Helvetia Hell</option></select></label><label>Langue <select id="language"><option value="fr">Français</option><option value="de">Deutsch</option></select></label></div><iframe title="Chiffrage fictif" id="preview" width="1366" src="?frame=1&view=chiffrage"></iframe>`;
+  document.body.innerHTML = `<h1>Aperçu du chiffrage</h1><p class="preview-note">Commune et prix fictifs. Les sauvegardes de cet aperçu restent en mémoire.</p><div class="preview-tools"><label>Largeur <select id="width">${[360,430,768,1366,1920,2560].map(w => `<option ${w===1366?'selected':''}>${w}</option>`).join('')}</select></label><label>Apparence <select id="skin"><option value="prime-darkweb">Prime Dark</option><option value="helvetia">Helvetia Hell</option></select></label><label>Langue <select id="language"><option value="fr">Français</option><option value="de">Deutsch</option></select></label></div><iframe title="Chiffrage fictif" id="preview" width="1366" src="?frame=1&view=chiffrage${params.get('scenario')==='loaded'?'&scenario=loaded':''}"></iframe>`;
   const frame = document.querySelector('iframe');
   document.querySelector('#width').onchange = e => { frame.width=e.target.value; frame.style.height=({360:780,430:932,768:1024,1366:768,1920:1080,2560:1440}[e.target.value])+'px'; };
-  const reload = () => frame.src = `?frame=1&view=chiffrage&skin=${document.querySelector('#skin').value}&language=${document.querySelector('#language').value}`;
+  const reload = () => frame.src = `?frame=1&view=chiffrage&skin=${document.querySelector('#skin').value}&language=${document.querySelector('#language').value}${params.get('scenario')==='loaded'?'&scenario=loaded':''}`;
   document.querySelector('#skin').onchange = reload;
   document.querySelector('#language').onchange = reload;
 } else {
@@ -21,7 +21,7 @@ if (!params.has('frame')) {
   document.body.innerHTML = '<p class="preview-note">APERÇU · Commune et prix fictifs · aucune donnée enregistrée sur le serveur</p><button data-view="chiffrage" hidden>Chiffrage</button><section class="chiffrage-view"><div id="chiffrageRoot"></div></section>';
   window.PrimeCommunesRuntime = {
     escapeHtml: value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
-    rows: [{ id: 6757, name: 'Saignelégier', canton: 'JU', expectedPopulation: 4501 }]
+    rows: [{ id: 6757, name: 'Saignelégier', canton: 'JU', expectedPopulation:4501,population:4501,populationReference:{source:'OFS / STATPOP',definition:'permanent-resident-population',year:new Date().getUTCFullYear()-1,referenceDate:`${new Date().getUTCFullYear()-1}-12-31`,value:4501} }]
   };
   window.openDrawer = () => {};
   window.SUPABASE_URL = 'https://chiffrage-preview.invalid';
@@ -68,8 +68,8 @@ if (!params.has('frame')) {
   const makeSample = index => {
     const modules = catalog.items.filter(row=>row.vendor==='abacus' || row.item_code==='1')
       .filter((row,i)=>index!==1 || i%3!==1).map(({vendor,product,item_code})=>({vendor,product,item_code}));
-    const input = {bfs_id:6757,name:'Saignelégier',canton:'JU',reference:{id:'demo',label:'Référence de démonstration'},
-      dimensions:{population:4501,licensedPopulation:4501,meters:5000,taxes:5000,employees:index===2?60:40},
+    const input = {bfs_id:[6757,5484,2208][index],name:['Commune démo A','Commune démo B','Commune démo C'][index],canton:['JU','VD','FR'][index],reference:{id:'demo',label:'Référence de démonstration'},
+      dimensions:{population:[4501,1900,2300][index],licensedPopulation:[5000,2000,2500][index],meters:5000,taxes:5000,employees:index===2?60:40},
       products:['innosolv','abacus',...(index===2?['pce']:[])],modules,
       moduleServices:modules.map(row=>({family:'prestations_module',item_code:`${row.vendor}/${row.product}/${row.item_code}`,label:'Prestations de démonstration',days:1,suggested_days:1})),
       services:[{family:'prestations',item_code:'formation',label:'Formation',days:index===2?8:4,suggested_days:4}],
@@ -85,7 +85,7 @@ if (!params.has('frame')) {
     if(params.get('noReference')==='1') delete input.reference;
     const result=calculateQuote(input,catalog);
     if(index===2 && params.get('incomplete')==='1')result.status='incomplete';
-    return {id:`synthetic-${index}`,title:index===2?'Accompagnement renforcé':'Saignelégier — Variante 1',current_revision:index+1,commune_name:input.name,bfs_id:input.bfs_id,
+    return {id:`synthetic-${index}`,title:`${input.name} — Variante ${index+1}`,archived:index===2,workflow_stage:index,workflow_order:index,population:input.dimensions.population,canton:input.canton,current_revision:index+1,commune_name:input.name,bfs_id:input.bfs_id,
       snapshot:{input,catalog_versions:{synthetic:'00000000-0000-4000-8000-000000000001'},result}};
   };
   const samples=[0,1,2].map(makeSample);
@@ -102,7 +102,10 @@ if (!params.has('frame')) {
     if (expired) return response({error:'Authentication required'},401);
     if (action === 'status') return response({authenticated:true});
     if (action === 'catalog') return response({active:{synthetic:'00000000-0000-4000-8000-000000000001'},catalog});
-    if (action === 'list') return listFailure ? response({},503) : response([...samples,...(saved?[saved]:[])].map(({snapshot,...metadata})=>metadata));
+    if(action==='board')return response({version:1,column_titles:['Brouillon','Client','Finale'],quotes:[...samples,...(saved?[saved]:[])].filter(row=>!row.archived).map(({snapshot,...metadata})=>metadata)});
+    if (action === 'list') {const scope=target.searchParams.get('scope')??'active';return listFailure?response({},503):response([...samples,...(saved?[saved]:[])].filter(row=>scope==='all'||Boolean(row.archived)===(scope==='archived')).map(({snapshot,...metadata})=>metadata));}
+    if(action==='teamContacts')return response([]);
+    if(action==='setArchived'){const payload=JSON.parse(options.body),row=samples.find(row=>row.id===payload.id);if(!row)return response({},404);row.archived=payload.archived;return response({id:row.id,archived:row.archived});}
     if (action === 'quote' && params.get('snapshotFailure') === '1') return response({},503);
     if (action === 'quote') return response(samples.find(row=>row.id===target.searchParams.get('id'))??saved);
     if (action === 'save') {

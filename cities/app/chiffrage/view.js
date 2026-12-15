@@ -1,3 +1,6 @@
+import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261215-workspace-r1';
+import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from '../offer/document.js?v=20261215-workspace-r1';
+import {offerFromDraft} from '../offer/projection.js?v=20261215-workspace-r1';
 import {populationForQuote,populationReferenceText} from '../core/population.js?v=20261204-population-r1';
 import {cleanInnosolvCatalog} from './module-labels.js?v=20261119-dossier-date-r2';
 import {swissDate,validOfferDate} from '../offer/document-data.js?v=20261119-dossier-date-r2';
@@ -5,7 +8,7 @@ import {dossierEditor,bindDossier} from './dossier-editor.js?v=20261119-dossier-
 import {primeBoard} from './prime-board.js?v=20261118-prime-shared-r3';
 import { moduleGroup, groupModuleRows, primeModuleOrder } from './module-groups.js?v=20261118-prime-shared-r3';
 import {setSoftwareDisposition} from './software-selection.js?v=20261118-prime-shared-r3';
-import {bindKanban,boardHtml,boardRibbon,cardTools,defaultColumns,quoteStage,saveNumber} from './kanban.js?v=20261113-card-tools-r1';
+import {bindKanban,boardHtml,boardRibbon,cardTools,defaultColumns,quoteStage,saveNumber} from './kanban.js?v=20261215-workspace-r1';
 import { openWorkspaceDialog } from './workspace-dialog.js?v=20261112-coherence-r1';
 import { portalUsers, suggestedPortalUsers } from './subscriptions.js?v=20261112-workspace-review-r1';
 import { bindCommunePicker } from './commune-picker.js?v=20261112-coherence-r1';
@@ -45,7 +48,7 @@ const state = { authenticated: false, loaded: false, catalog: null, versions: {}
   quotes: [], quote: null, draft: null, revision: null, title:'',
   board:{version:1,column_titles:defaultColumns},quoteStage:0,saveNumber:0,mode:'list', message: '', error: false, loading: null,
   pendingCommune: null, internal: false, dirty: false,
-  editorTab: 'composer', session: sessionStorage.getItem(sessionKey), comparison: [], map: null, mobileSummaryOpen: false };
+  editorTab: 'composer', session: sessionStorage.getItem(sessionKey), comparison: [], comparisonCandidates:[], comparisonSearch:'', comparisonIncludeArchives:false, comparisonMetrics:[...defaultComparisonMetrics], comparisonUnit:'both', quoteArchived:false, map: null, mobileSummaryOpen: false };
 const money=value=>value==null?'—':`${number(Math.round(value),{minimumFractionDigits:0,maximumFractionDigits:0})} CHF`;
 const field = (key, value, label, { min = 0, step = 1 } = {}) =>
   `<label>${label}<input data-field="${key}" type="number" min="${min}" step="${step}" value="${escape(value ?? '')}"></label>`;
@@ -71,11 +74,12 @@ const cantonName = code => ({ JU: 'Jura', VD: 'Vaud', GE: 'Genève', FR: 'Fribou
 // GitHub Pages serves the source tree; Vite copies public assets to the build root.
 const assetPrefix = document.querySelector('script[type="module"][src*="/assets/"]') ? '' : 'public/';
 const assetUrl = path => new URL(assetPrefix + path, new URL(document.documentElement.dataset.chiffrageAssets || './', document.baseURI)).href;
-bindDossier(root,{getDraft:()=>state.draft,getTeam:()=>state.teamContacts,setTeam:team=>state.teamContacts=team,label:localLabel,isLocked:()=>state.quoteStage===2,dirty:()=>{state.dirty=true;notice(()=>t('chiffrage.completion.unsaved'));},saveProfile:value=>api('saveTeamContact',value),createProfile:value=>api('createTeamContact',value)});
+bindDossier(root,{getDraft:()=>state.draft,getTeam:()=>state.teamContacts,setTeam:team=>state.teamContacts=team,label:localLabel,isLocked:()=>quoteReadOnly(),dirty:()=>{state.dirty=true;notice(()=>t('chiffrage.completion.unsaved'));},saveProfile:value=>api('saveTeamContact',value),createProfile:value=>api('createTeamContact',value)});
 const tariffLabel = catalog => [...new Set((catalog?.items??[]).map(item=>item.catalog_version).filter(Boolean))].slice(0,3).join(' · ') || '—';
 const errorMessage = error => {
   if(error.code==='investmentTargetInvalid'||error.message==='Invalid investment target'||error.message==='Investment target exceeds gross')return localLabel('La cible doit être comprise entre 0 et l’investissement brut.','Der Zielpreis muss zwischen 0 und der Bruttoinvestition liegen.');
   if(error.code==='investmentDiscountInvalid'||error.message==='Invalid investment discount')return localLabel('La remise doit être comprise entre 0 et l’investissement brut, au centime près.','Der Rabatt muss zwischen 0 und der Bruttoinvestition liegen, auf Rappen genau.');
+  if(error.code==='quoteArchived')return localLabel('Dossier archivé. Restaure-le depuis Archives pour le modifier.','Dossier archiviert. Zum Bearbeiten im Archiv wiederherstellen.');
   if(error.code==='quoteFinalized')return localLabel('Chiffrage en lecture seule. Replace-le dans une autre colonne pour le modifier.','Schreibgeschützte Kalkulation. Zum Bearbeiten in eine andere Spalte verschieben.');
   if (error.code==='portalUsersRequired' || error.message==='Portal users required') return localLabel('Précise le nombre d’utilisateurs du portail.','Anzahl der Portalbenutzer ergänzen.');
   if (error.status === 401) return t('chiffrage.sessionExpired');
@@ -241,17 +245,21 @@ function catalogButton() {
   return `<button type="button" class="chiffrage-button" data-action="manageCatalog">${localLabel('Gérer le catalogue','Katalog verwalten')}</button>`;
 }
 
+const quoteReadOnly=()=>state.quoteStage===2||state.quoteArchived===true;
+
 function renderList() {
   boardController?.destroy();
   listObserver?.disconnect();
   snapshotQueue.length = 0;
   history.replaceState(history.state,'',quoteAddress(null));
-  state.mode = 'list'; state.draft = null; state.quote = null;
-  const rows=state.quotes;
+  state.mode = 'list'; state.draft = null; state.quote = null; state.quoteArchived=false;
+  const rows=state.quotes.filter(row=>!row.archived);
   root.innerHTML = `<h2 class="chiffrage-list-title">${t('chiffrage.workspace.b246604ad2')}</h2><div class="chiffrage-list-toolbar">
     <button class="chiffrage-button primary" data-action="new" ${!state.catalog ? 'disabled' : ''}>${localLabel('Nouveau','Neu')}</button>
     <button class="chiffrage-button" data-action="manageCatalog">${localLabel('Catalogue','Katalog')}</button>
     <button class="chiffrage-button" data-action="openReference">${localLabel('Règles','Regeln')}</button>
+    <button class="chiffrage-button" data-action="openComparison">${localLabel('Comparer','Vergleichen')}</button>
+    <button class="chiffrage-button" data-action="archives">${localLabel('Archives','Archiv')}</button>
     <button class="chiffrage-button quiet" data-action="logout">${localLabel('Déconnexion','Abmelden')}</button></div>
     <p class="chiffrage-status${state.error ? ' error' : ''}" role="status">${escape(state.message)}</p>
     ${state.catalog ? '' : `<p class="chiffrage-warning">${t('chiffrage.noCatalog')}</p>`}
@@ -270,7 +278,7 @@ function renderList() {
 }
 
 let boardController;
-const boardSignature=board=>JSON.stringify([board.version,board.quotes.map(row=>[row.id,row.current_revision,row.save_number,row.title,row.workflow_stage,row.workflow_order])]);
+const boardSignature=board=>JSON.stringify([board.version,board.quotes.map(row=>[row.id,row.current_revision,row.save_number,row.title,row.workflow_stage,row.workflow_order,row.archived])]);
 async function refreshBoard(){
  if(state.mode!=='list'||root.querySelector('dialog[open]'))return;
  const board=await api('board');if(state.mode!=='list'||root.querySelector('dialog[open]')||boardController?.busy||board.version<state.board.version)return;
@@ -342,6 +350,7 @@ async function firstDraft(row) {
     oracle: { full: 0, light: 0 }, sql: {}, lcm: {}, energy: false,
     hosting: { included: false } };
   state.internal = false;
+  state.quoteArchived = false;
   state.dirty = false;
   state.comparison=[];state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
   const profile = referenceProfiles(state.catalog).find(row => row.default) ?? referenceProfiles(state.catalog)[0];
@@ -760,7 +769,7 @@ function composerSection() {
   const erp = products.includes('pce') && products.includes('abacus') ? 'both' : products.includes('pce') ? 'pce' : products.includes('abacus') ? 'abacus' : 'none';
   const choices = (name, values, selected, attr, disabled=false) => `<div class="chiffrage-choice-group">${values.map(([value,label]) => `<label class="chiffrage-choice"><input type="radio" name="chiffrage-${name}" ${attr}="${value}" ${String(selected) === String(value) ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${label}</span></label>`).join('')}</div>`;
   const profiles = referenceProfiles(state.catalog);
-  return `<div class="chiffrage-composer">${dossierEditor(state.draft,state.teamContacts,{label:localLabel,locked:state.quoteStage===2})}<section class="chiffrage-section chiffrage-commune"><h2>${t('chiffrage.ui.projectDimensions')}</h2>
+  return `<div class="chiffrage-composer">${dossierEditor(state.draft,state.teamContacts,{label:localLabel,locked:quoteReadOnly()})}<section class="chiffrage-section chiffrage-commune"><h2>${t('chiffrage.ui.projectDimensions')}</h2>
     <div class="chiffrage-grid chiffrage-volumes">${field('dimensions.population', state.draft.dimensions.population, t('chiffrage.population'))}${field('dimensions.meters', state.draft.dimensions.meters, t('chiffrage.meters'))}${field('dimensions.taxes', state.draft.dimensions.taxes, t('chiffrage.taxes'))}${field('dimensions.licensedPopulation', state.draft.dimensions.licensedPopulation ?? state.draft.dimensions.population, t('chiffrage.licensedPopulation'))}${field('sql.users', state.draft.sql.users ?? sqlUsers,t('chiffrage.sqlUsers'))}${field('dimensions.employees',state.draft.dimensions.employees,t('chiffrage.employees'))}${products.includes('abacus')?field('dimensions.portalUsers',portalUsers(state.draft.dimensions),localLabel('Utilisateurs du portail Abacus','Benutzer Abacus-Portal')):''}${products.includes('pce')?field('oracle.full',state.draft.oracle.full,t('chiffrage.oracleFull'))+field('oracle.light',state.draft.oracle.light,t('chiffrage.oracleLight')):''}</div>
 
     ${populationContext()}
@@ -893,7 +902,7 @@ function displayReference(reference) {
 function workspaceHero() {
   return workspaceIdentity({name:state.draft.name,canton:state.draft.canton,bfs:state.draft.bfs_id,
     population:number(state.draft.dimensions.population),inhabitants:t('chiffrage.workspace.a46028df66'),
-    title:state.title,revision:state.revision,saveNumber:state.saveNumber,locked:state.quoteStage===2,identity:territoryIdentity(),map:territoryMap(),
+    title:state.title,revision:state.revision,saveNumber:state.saveNumber,locked:quoteReadOnly(),identity:territoryIdentity(),map:territoryMap(),
     reference:displayReference(state.draft.reference),tariffs:tariffLabel(state.catalog),label:localLabel});
 }
 
@@ -904,25 +913,19 @@ function workspaceNavigation() {
 
 function workspaceActions() {
   const primaryActions = state.quote ? `<button class="chiffrage-button" data-action="manageShares">${localLabel('Partager','Teilen')}</button><button class="chiffrage-button" data-action="export">${t('chiffrage.export')}</button>` : '';
-  return `<footer class="chiffrage-editor-footer"><div class="chiffrage-editor-save-state"><span class="chiffrage-save-indicator" data-dirty="${state.dirty}"></span><p class="chiffrage-status${state.error?' error':''}" role="status">${escape(state.error?state.message:state.dirty?localLabel('Modifié','Geändert'):state.message||localLabel(state.quote?'Enregistré':'Non enregistré',state.quote?'Gespeichert':'Nicht gespeichert'))}</p></div><div class="chiffrage-actions"><button type="button" class="chiffrage-button primary" data-action="save" ${state.quoteStage===2?'disabled':''}>${localLabel('Enregistrer','Speichern')}</button><div class="chiffrage-desktop-actions">${primaryActions}</div><details class="chiffrage-workspace-menu chiffrage-action-menu" data-workspace-menu><summary>${localLabel('Dossier','Dossier')}</summary><div class="chiffrage-menu-panel"><button class="chiffrage-button" data-action="openReference">${localLabel('Référentiel des règles','Regelreferenz')}</button>${state.quote?`<div class="chiffrage-mobile-actions">${primaryActions}</div><button class="chiffrage-button" data-action="duplicate">${t('chiffrage.duplicate')}</button><button class="chiffrage-button" data-action="revisions">${localLabel('Historique des versions','Versionsverlauf')}</button><button class="chiffrage-button chiffrage-danger" data-action="delete">${t('chiffrage.workspace.66e03d8bb9')}</button>`:''}<button class="chiffrage-button" data-editor-tab="compare">${localLabel('Comparer les variantes','Varianten vergleichen')}</button><button class="chiffrage-button" data-action="${state.internal?'clientMode':'internalMode'}">${localLabel(state.internal?'Revenir au projet':'Tarifs et marges',state.internal?'Zum Projekt':'Tarife und Margen')}</button><button class="chiffrage-button quiet" data-action="logout">${t('chiffrage.logout')}</button></div></details></div></footer>`;
+  return `<footer class="chiffrage-editor-footer"><div class="chiffrage-editor-save-state"><span class="chiffrage-save-indicator" data-dirty="${state.dirty}"></span><p class="chiffrage-status${state.error?' error':''}" role="status">${escape(state.error?state.message:state.dirty?localLabel('Modifié','Geändert'):state.message||localLabel(state.quote?'Enregistré':'Non enregistré',state.quote?'Gespeichert':'Nicht gespeichert'))}</p></div><div class="chiffrage-actions"><button type="button" class="chiffrage-button primary" data-action="save" ${quoteReadOnly()?'disabled':''}>${localLabel('Enregistrer','Speichern')}</button><div class="chiffrage-desktop-actions">${primaryActions}</div><details class="chiffrage-workspace-menu chiffrage-action-menu" data-workspace-menu><summary>${localLabel('Dossier','Dossier')}</summary><div class="chiffrage-menu-panel"><button class="chiffrage-button" data-action="openReference">${localLabel('Référentiel des règles','Regelreferenz')}</button>${state.quote?`<div class="chiffrage-mobile-actions">${primaryActions}</div><button class="chiffrage-button" data-action="duplicate">${t('chiffrage.duplicate')}</button><button class="chiffrage-button" data-action="revisions">${localLabel('Historique des versions','Versionsverlauf')}</button><button class="chiffrage-button chiffrage-danger" data-action="delete">${t('chiffrage.workspace.66e03d8bb9')}</button>`:''}<button class="chiffrage-button" data-editor-tab="compare">${localLabel('Comparer les projets','Projekte vergleichen')}</button><button class="chiffrage-button" data-action="${state.internal?'clientMode':'internalMode'}">${localLabel(state.internal?'Revenir au projet':'Tarifs et marges',state.internal?'Zum Projekt':'Tarife und Margen')}</button><button class="chiffrage-button quiet" data-action="logout">${t('chiffrage.logout')}</button></div></details></div></footer>`;
 }
 
 function offerSection() {
   let result;
   try { result=calculateQuote(state.draft,state.catalog); }
   catch(error) { return `<section class="chiffrage-section"><p class="chiffrage-warning">${escape(errorMessage(error))}</p></section>`; }
-  const priceDetail = offerBreakdown(publicCostDetails(result.lines,state.draft).map(row=>({...row,label:localLabel(row.label_fr,row.label_de)})),{label:localLabel,money,publisherRows:publisherBillingRows(result.lines)});
-  const themes=customerModuleScope(state.draft,state.catalog,{internal:true});
-  const hostingLines=state.draft.primeLines.filter(line=>line.category==='hosting');
-  const azHosting=hostingIncluded(state.draft) && (
-    hostingLines.some(line=>line.item_code==='hosting-reference') ||
-    /\bAZ(?: Informatique)?\b/i.test([state.draft.context?.hosting,...hostingLines.map(line=>line.label)].join(' ')));
-  const lcm = ({none:t('chiffrage.lcmNone'),gold:'Gold',platinium:'Platinum'})[state.draft.lcm.selection??'none']??state.draft.lcm.selection;
-  const scope = offerScope(themes.map(group=>({product:group.product,items:group.items.map(entry=>({label:localLabel(entry.fr,entry.de),supplier:entry.supplier,reference:entry.reference,section:localLabel(entry.section_fr??'',entry.section_de??entry.section_fr??''),included:(entry.included??[]).map(child=>({label:localLabel(child.fr,child.de),theme:localLabel(child.theme_fr,child.theme_de)}))}))})),{asset:assetUrl,label:localLabel,services:{az:azHosting,hosting:hostingIncluded(state.draft),lcm,money,prices:{gold:result.summary.lcm?.gold?.effective_value,platinum:result.summary.lcm?.platinium?.effective_value}}});
-  const optionalShowcase=offerOptions(offerOptionReview(state.draft,state.catalog).options,{label:localLabel,money});
-  return `<article class="chiffrage-offer"><div class="chiffrage-offer-body${optionalShowcase?' has-offer-options':''}"><section>${scope}
-    ${!azHosting && hostingIncluded(state.draft) ? `<p>${t('chiffrage.hosting')} : ${t('chiffrage.yes')}</p>` : ''}</section>${optionalShowcase}
-    <section><h3>${localLabel('Ce que comprend votre offre','Was Ihr Angebot umfasst')}</h3>${priceDetail}${offerContacts({commune:state.draft.name,client:state.draft.client_contact,prime:state.teamContacts.find(person=>person.id===state.draft.prime_contact_id)},localLabel)}<p class="chiffrage-helper">${localLabel('Investissement initial · annuel dès la 2e année. Le total 5 ans comprend quatre annuités.','Anfangsinvestition · jährlich ab dem 2. Jahr. Fünf Jahre umfassen vier Jahresraten.')}</p></section></div></article>`;
+  const data=offerFromDraft(state.draft,result,state.catalog,{title:state.title,revision:state.revision??0,
+    primeContact:state.teamContacts.find(person=>person.id===state.draft.prime_contact_id)});
+  if(!data)return `<p class="chiffrage-warning">${localLabel('Complète les données du projet pour afficher l’aperçu.','Projektdaten ergänzen, um die Vorschau anzuzeigen.')}</p>`;
+  return renderOfferDocument(data,{map:state.map,asset:assetUrl,label:localLabel,preview:true,
+    formatNumber:value=>formatOfferNumber(value,document.documentElement.lang),
+    money:value=>formatOfferMoney(value,document.documentElement.lang)});
 }
 
 function variantName(row) {
@@ -956,32 +959,39 @@ function comparisonValue(value, row) {
   return escape(typeof value === 'number' ? number(value) : value);
 }
 function comparisonSection() {
-  const candidates = state.quotes.filter(row => Number(row.bfs_id) === Number(state.draft.bfs_id));
-  const chosen = state.comparisonData ?? [], ids = new Set(state.comparison);
-  const rows = comparisonRows(chosen);
-  const different = rows.filter(row => row.different), common = rows.filter(row => !row.different);
-  const table = entries => `<table class="chiffrage-comparison-table" style="--compare-count:${chosen.length}"><thead><tr><th scope="col">${t('chiffrage.ui.choice')}</th>${chosen.map((row,index) => `<th scope="col">${index+1} · ${escape(row.title)}</th>`).join('')}</tr></thead><tbody>${['scope','modules','dimensions','services','hosting'].map(group => {
-    const selected = entries.filter(row => row.group === group);
-    return selected.length ? `<tr class="chiffrage-comparison-group"><th colspan="${chosen.length+1}">${t(`chiffrage.ui.group.${group}`)}</th></tr>${selected.map(row => `<tr><th scope="row">${escape(comparisonLabel(row))}</th>${row.values.map((value,index) => `<td data-variant="${index+1}" class="${index && stableValue(value)!==stableValue(row.values[0]) ? 'chiffrage-comparison-changed' : ''}">${comparisonValue(value,row)}</td>`).join('')}</tr>`).join('')}` : '';
-  }).join('')}</tbody></table>`;
-  const versionsDiffer = new Set(chosen.map(row => stableValue(row.versions))).size > 1;
-  const referencesDiffer = new Set(chosen.map(row => row.input.reference?.id ?? '')).size > 1;
-  return `<section class="chiffrage-section chiffrage-compare"><p class="chiffrage-kicker">${t('chiffrage.ui.decideTogether')}</p><h2>${t('chiffrage.ui.compareTitle')}</h2><p class="chiffrage-helper">${t('chiffrage.ui.compareHelp')}</p>
-    <div class="chiffrage-compare-pick">${candidates.map(row => `<label class="chiffrage-choice"><input type="checkbox" data-compare="${escape(row.id)}" ${ids.has(row.id)?'checked':''} ${!ids.has(row.id)&&ids.size>=3?'disabled':''}><span>${escape(variantName(row))}<small>${t('chiffrage.revision',{revision:row.current_revision})}</small></span></label>`).join('') || t('chiffrage.ui.saveToCompare')}</div>
-    ${state.comparisonLoading ? `<p class="chiffrage-helper" role="status">${t('chiffrage.ui.loadingComparison')}</p>` : ''}
-    ${chosen.length ? `<div class="chiffrage-comparison-cards" style="--compare-count:${chosen.length}">${chosen.map((row,index) => {
-      const incomplete = !row.result || row.result.status === 'incomplete';
-      return `<article class="chiffrage-comparison-card${index===0?' is-reference':''}"><div class="chiffrage-comparison-card-heading"><span class="chiffrage-comparison-number">${index+1}</span><h3>${escape(row.title)}</h3></div><p class="chiffrage-helper">${t('chiffrage.revision',{revision:row.revision})} · ${t(incomplete?'chiffrage.ui.incomplete':'chiffrage.ui.complete')}</p>
-      ${index===0 ? `<span class="chiffrage-comparison-base">${t('chiffrage.ui.referenceVariant')}</span>` : `<button type="button" class="chiffrage-inline" data-compare-base="${escape(row.id)}">${t('chiffrage.ui.useAsReference')}</button>`}
-      <dl>${[['investment','investment'],['annual','annual'],['tco5y','tco']].map(([key,label]) => {
-        const amount = row.result?.summary?.[key], base = chosen[0]?.result?.summary?.[key];
-        const comparable = index && !incomplete && chosen[0].result?.status !== 'incomplete' && amount != null && base != null;
-        const delta = comparable ? amount-base : null;
-        return `<div><dt>${t(`chiffrage.${label}`)}${incomplete?` · ${t('chiffrage.ui.partial')}`:''}</dt><dd>${money(amount)}</dd><small class="chiffrage-compare-delta" ${delta==null?'aria-hidden="true"':''}>${delta!=null?`${t('chiffrage.ui.globalDelta')} ${delta>0?'+':''}${money(delta)}`:'&nbsp;'}</small></div>`;
-      }).join('')}</dl><p class="chiffrage-comparison-reference">${t('chiffrage.ui.basis')}<strong>${escape(row.reference)}</strong></p><details class="chiffrage-comparison-tariff"><summary>${t('chiffrage.ui.tariffDetails')}</summary><p>${escape(row.tariff)}</p></details></article>`;
-    }).join('')}</div>
-    ${versionsDiffer || referencesDiffer ? `<p class="chiffrage-warning">${t('chiffrage.ui.differentBasis')}</p>` : ''}
-    ${chosen.length<2 ? `<p class="chiffrage-helper">${t('chiffrage.ui.chooseSecond')}</p>` : `<h3 class="chiffrage-comparison-heading">${t('chiffrage.ui.differences',{count:different.length})}</h3>${different.length ? table(different) : `<p class="chiffrage-helper">${t('chiffrage.ui.identicalScope')}</p>`}<details class="chiffrage-comparison-common"><summary>${t('chiffrage.ui.commonChoices',{count:common.length})}</summary>${table(common)}</details>`}` : ''}</section>`;
+  const candidates=state.comparisonCandidates?.length?state.comparisonCandidates:state.quotes;
+  const ids=new Set(state.comparison),selected=(state.comparisonData??[]).filter(row=>ids.has(row.id));
+  const picks=candidates.map(row=>`<label class="comparison-pick" data-comparison-candidate data-archived="${Boolean(row.archived)}" ${row.archived&&!state.comparisonIncludeArchives?'hidden':''}><input type="checkbox" data-compare="${escape(row.id)}" ${ids.has(row.id)?'checked':''} ${!ids.has(row.id)&&ids.size>=comparisonLimit?'disabled':''}><span><strong>${escape(row.title)}</strong><small>${escape(row.commune_name)} · ${number(row.population)} ${localLabel('habitants','Einwohner')}${row.archived?' · '+localLabel('Archivé','Archiviert'):''}</small></span></label>`).join('');
+  return `<section class="chiffrage-compare"><div class="comparison-heading"><div><p class="chiffrage-kicker">${localLabel('Tes dossiers, ta sélection','Deine Dossiers, deine Auswahl')}</p><h2>${localLabel('Comparer les projets','Projekte vergleichen')}</h2><p class="chiffrage-helper">${localLabel('Choisis jusqu’à six dossiers, de la même commune ou d’autres communes. Rien n’est agrégé sans ta sélection.','Bis zu sechs Dossiers derselben oder verschiedener Gemeinden auswählen. Ohne Auswahl wird nichts zusammengefasst.')}</p></div><button class="chiffrage-button quiet" type="button" data-action="clearComparison">${localLabel('Vider la sélection','Auswahl leeren')}</button></div>
+    <details class="comparison-selector" data-disclosure-key="comparison-selector" ${ids.size<2?'open':''}><summary>${localLabel('Choisir les dossiers','Dossiers auswählen')} · ${ids.size} / ${comparisonLimit}</summary><div class="comparison-select-filters"><label>${localLabel('Commune ou nom du dossier','Gemeinde oder Dossiername')}<input type="search" data-comparison-search value="${escape(state.comparisonSearch)}" placeholder="${localLabel('Rechercher…','Suchen…')}"></label><label class="comparison-include-archives"><input type="checkbox" data-comparison-archives ${state.comparisonIncludeArchives?'checked':''}>${localLabel('Inclure les archives','Archiv einbeziehen')}</label></div><div class="comparison-picks" data-comparison-candidates>${picks||`<p>${localLabel('Aucun dossier disponible.','Kein Dossier verfügbar.')}</p>`}</div></details>
+    ${comparisonDashboard(selected,{label:localLabel,number,metrics:state.comparisonMetrics,mode:state.comparisonUnit,loading:state.comparisonLoading})}</section>`;
+}
+function renderComparison() {
+  const disclosureState=new Map([...root.querySelectorAll('details[data-disclosure-key]')].map(node=>[node.dataset.disclosureKey,node.open]));
+  boardController?.destroy();
+  state.mode='compare';
+  root.innerHTML=`<section class="comparison-page"><div class="chiffrage-secondary-heading"><button class="chiffrage-button" type="button" data-action="comparisonBack">${state.draft?localLabel('Retour au dossier','Zurück zum Dossier'):localLabel('Retour au Kanban','Zurück zum Kanban')}</button><button class="chiffrage-button" type="button" data-action="archives">${localLabel('Archives','Archiv')}</button></div>${comparisonSection()}</section>`;
+  for(const node of root.querySelectorAll('details[data-disclosure-key]'))if(disclosureState.has(node.dataset.disclosureKey))node.open=disclosureState.get(node.dataset.disclosureKey);
+  filterComparisonCandidates();
+}
+function refreshComparisonView(){
+  if(state.mode==='compare')renderComparison();else if(state.mode==='editor'&&state.editorTab==='compare')renderEditor();
+}
+function filterComparisonCandidates(){
+  state.comparisonSearch=root.querySelector('[data-comparison-search]')?.value??state.comparisonSearch;
+  state.comparisonIncludeArchives=root.querySelector('[data-comparison-archives]')?.checked??state.comparisonIncludeArchives;
+  const q=state.comparisonSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const archived=state.comparisonIncludeArchives;
+  root.querySelectorAll('[data-comparison-candidate]').forEach(node=>node.hidden=(!archived&&node.dataset.archived==='true')||!node.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));
+}
+async function prepareComparison(){
+  state.comparisonCandidates=await api('list',undefined,{scope:'all'});
+}
+async function renderArchives(){
+  boardController?.destroy();
+  const rows=await api('list',undefined,{scope:'archived'});
+  state.mode='archives';state.archives=rows;
+  root.innerHTML=`<section class="comparison-page"><div class="comparison-heading"><div><h2>${localLabel('Archives','Archiv')}</h2><p class="chiffrage-helper">${localLabel('Les dossiers sont conservés avec leurs offres et leurs liens.','Die Dossiers bleiben mit Angeboten und Links erhalten.')}</p></div><button class="chiffrage-button" type="button" data-action="list">${localLabel('Retour au Kanban','Zurück zum Kanban')}</button></div><label class="archive-search">${localLabel('Rechercher un dossier archivé','Archiviertes Dossier suchen')}<input type="search" data-archive-search></label><div class="archive-list">${rows.map(row=>`<article class="archive-row" data-archive-row><div><h3>${escape(row.title)}</h3><p>${escape(row.commune_name)} · ${escape(state.board.column_titles[quoteStage(row)])} · ${number(row.population)} ${localLabel('habitants','Einwohner')}</p></div><div><button class="chiffrage-button" type="button" data-action="open" data-id="${escape(row.id)}">${localLabel('Ouvrir','Öffnen')}</button><button class="chiffrage-button" type="button" data-action="restoreArchive" data-id="${escape(row.id)}">${localLabel('Restaurer','Wiederherstellen')}</button></div></article>`).join('')||`<p>${localLabel('Aucun dossier archivé.','Keine archivierten Dossiers.')}</p>`}</div></section>`;
 }
 
 function lineLabel(line) {
@@ -1046,17 +1056,18 @@ function renderEditor({resetScroll=false}={}) {
   const legacy=state.quote && (Object.entries(state.activeVersions).some(([key,id])=>state.versions[key]!==id));
   boardController?.destroy();
   const financialPanel=summary();
-  const workflow=state.quoteStage===2?`<p class="chiffrage-readonly-notice" role="status">${localLabel('Lecture seule · pour modifier ce dossier, déplace sa carte dans le Kanban.','Schreibgeschützt · zum Bearbeiten die Karte im Kanban verschieben.')}</p>`:'';
+  const workflow=quoteReadOnly()?`<p class="chiffrage-readonly-notice" role="status">${state.quoteArchived?localLabel('Dossier archivé · restaure-le depuis Archives pour le modifier.','Archiviertes Dossier · zum Bearbeiten im Archiv wiederherstellen.'):localLabel('Lecture seule · pour modifier ce dossier, déplace sa carte dans le Kanban.','Schreibgeschützt · zum Bearbeiten die Karte im Kanban verschieben.')}</p>`:'';
   root.innerHTML = `<div class="chiffrage-editor">${workspaceNavigation()}${workspaceActions()}<div class="chiffrage-workspace"><div id="chiffrageContext">${workspaceHero()}</div><div id="chiffrageMobileSummary">${mobileSummary()}</div>${workflow}${workspaceTabs(tabs,state.editorTab,t('chiffrage.workspace.dd4e272518'))}<div data-completion-container>${completionPanel()}</div>${legacy?`<details class="chiffrage-standard-notice" data-disclosure-key="legacy"><summary>${localLabel('Ancien standard · tarifs d’origine conservés','Älterer Standard · ursprüngliche Tarife erhalten')}</summary><p>${localLabel('Cette variante conserve ses tarifs. Tu peux créer une variante avec les références actuelles et tes valeurs saisies.','Diese Variante behält ihre Tarife. Eine neue Variante kann die aktuellen Referenzen mit deinen Eingaben verwenden.')}</p><button class="chiffrage-button" data-action="upgrade">${localLabel('Créer la variante actuelle','Aktuelle Variante erstellen')} →</button></details>`:''}<div class="chiffrage-layout${state.editorTab==='offer'||state.editorTab==='compare'?' chiffrage-layout-wide':''}">
     <div class="chiffrage-fields"><div class="chiffrage-tab-panel" id="chiffrage-panel-composer" tabindex="-1" data-tab-panel="composer" ${state.editorTab==='composer'?'':'hidden'}>${composerSection()}</div>
     <div class="chiffrage-tab-panel" id="chiffrage-panel-modules" tabindex="-1" data-tab-panel="modules" ${state.editorTab==='modules'?'':'hidden'}>${productSection()}</div>
-    <div class="chiffrage-tab-panel" id="chiffrage-panel-offer" tabindex="-1" data-tab-panel="offer" ${state.editorTab==='offer'?'':'hidden'}><div class="chiffrage-offer-jump"><a href="#chiffrageOffer">${localLabel('Aperçu de l’offre','Angebotsvorschau')}</a><a href="#chiffrageOptionEditor">${localLabel('Préparer les options','Optionen vorbereiten')} · ${state.draft.client_options?.length??0}</a></div><div id="chiffrageOptionEditor">${offerOptionsEditor(state.draft,state.catalog,localLabel,money)}</div><div id="chiffrageOffer">${offerSection()}</div><div id="chiffrageDetail">${lineDetail()}</div></div>
-    <div class="chiffrage-tab-panel" id="chiffrage-panel-compare" tabindex="-1" data-tab-panel="compare" ${state.editorTab==='compare'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button><h2>${localLabel('Comparer les variantes','Varianten vergleichen')}</h2></div>${comparisonSection()}</div>
+    <div class="chiffrage-tab-panel" id="chiffrage-panel-offer" tabindex="-1" data-tab-panel="offer" ${state.editorTab==='offer'?'':'hidden'}><details class="chiffrage-offer-tools" data-disclosure-key="offer-tools"><summary>${localLabel('Préparer les options','Optionen vorbereiten')} · ${state.draft.client_options?.length??0}</summary><div id="chiffrageOptionEditor">${offerOptionsEditor(state.draft,state.catalog,localLabel,money)}</div></details><div id="chiffrageOffer">${offerSection()}</div><details class="chiffrage-offer-tools" data-disclosure-key="offer-detail"><summary>${localLabel('Détail interne du chiffrage','Interne Kalkulationsdetails')}</summary><div id="chiffrageDetail">${lineDetail()}</div></details></div>
+    <div class="chiffrage-tab-panel" id="chiffrage-panel-compare" tabindex="-1" data-tab-panel="compare" ${state.editorTab==='compare'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button><h2>${localLabel('Comparer les projets','Projekte vergleichen')}</h2></div>${comparisonSection()}</div>
     ${state.internal ? `<div class="chiffrage-tab-panel" id="chiffrage-panel-rates" tabindex="-1" data-tab-panel="rates" ${state.editorTab==='rates'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button><h2>${localLabel('Tarifs et marges','Tarife und Margen')}</h2><p>${localLabel('Ajustements propres à ce chiffrage ; ses références tarifaires restent versionnées.','Anpassungen für diese Kalkulation; ihre Tarifreferenzen bleiben versioniert.')}</p></div><div class="chiffrage-workspace-tools">${catalogButton()}</div>${internalMargins()}${rateInventory()}${state.quote ? `<div class="chiffrage-section"><button class="chiffrage-button" data-action="exportInternal">${t('chiffrage.exportInternal')}</button></div>` : ''}</div>`:''}
     </div><div id="chiffrageSummary">${financialPanel}</div></div></div></div>`;
-  if(state.quoteStage===2){root.querySelectorAll('.chiffrage-fields input,.chiffrage-fields select,.chiffrage-fields textarea,.chiffrage-fields button:not([data-scope-toggle])').forEach(node=>node.disabled=true);root.querySelectorAll('.chiffrage-rename input').forEach(node=>node.disabled=true);}
+  if(quoteReadOnly()){root.querySelectorAll('.chiffrage-fields input,.chiffrage-fields select,.chiffrage-fields textarea,.chiffrage-fields button:not([data-scope-toggle])').forEach(node=>{if(!node.closest('[data-tab-panel="compare"]'))node.disabled=true;});root.querySelectorAll('.chiffrage-rename input').forEach(node=>node.disabled=true);}
   for (const node of root.querySelectorAll('details[data-disclosure-key]')) if(disclosureState.has(node.dataset.disclosureKey))node.open=disclosureState.get(node.dataset.disclosureKey);
   for(const node of root.querySelectorAll('[data-module-search]'))if(searches.has(node.dataset.moduleSearch)){node.value=searches.get(node.dataset.moduleSearch);node.dispatchEvent(new Event('input',{bubbles:true}));}
+  if(state.editorTab==='compare')filterComparisonCandidates();
   restoreWorkspaceScroll(window,scroll,{opening:resetScroll});
   if (!state.map) void loadTerritory();
   void loadCoat(state.draft);
@@ -1277,7 +1288,7 @@ async function load() {
 async function open(id) {
   const row = await api('quote', undefined, { id });
   state.quote = row.id; state.revision = row.current_revision;
-  state.title=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);
+  state.title=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);
   state.draft = row.snapshot.input;state.draft.offer_date??=swissDate(row.created_at)||swissDate(); state.versions = row.snapshot.catalog_versions;
   const stored = await api('catalog', undefined, { versions: JSON.stringify(state.versions) });
   state.catalog = stored.catalog;
@@ -1333,6 +1344,9 @@ root.addEventListener('submit', async event => {
 });
 
 root.addEventListener('input', event => {
+  if(event.target.hasAttribute('data-comparison-search')){filterComparisonCandidates();return;}
+  if(event.target.hasAttribute('data-archive-search')){const q=event.target.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();root.querySelectorAll('[data-archive-row]').forEach(node=>node.hidden=!node.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));return;}
+
   if(event.target.dataset.softwareGroup&&state.draft){
     state.draft.module_groups??={};state.draft.module_groups[event.target.dataset.softwareGroup]=event.target.value.slice(0,100);state.dirty=true;notice(()=>t('chiffrage.completion.unsaved'));return;
   }
@@ -1369,7 +1383,7 @@ root.addEventListener('input', event => {
     if(query)scope?.querySelectorAll('.chiffrage-subdetail').forEach(detail=>{detail.open=[...detail.querySelectorAll('.chiffrage-module-entry')].some(node=>!node.hidden);});
     return;
   }
-  if(state.quoteStage===2)return;
+  if(quoteReadOnly())return;
   const path = event.target.dataset.field;
   if (!path || !state.draft) return;
   if (event.target.hasAttribute('data-proposed-days')) event.target.classList.toggle('is-adjusted', event.target.value !== '' && Number(event.target.value) !== Number(event.target.dataset.proposedDays));
@@ -1395,14 +1409,16 @@ root.addEventListener('input', event => {
 });
 
 root.addEventListener('change', event => {
-  if(event.target.dataset.softwareGroup&&state.draft){renderEditor();return;}
-  if(state.quoteStage===2)return;
+  if(event.target.hasAttribute('data-comparison-archives')){filterComparisonCandidates();return;}
+  if(event.target.hasAttribute('data-comparison-unit')){state.comparisonUnit=event.target.value;refreshComparisonView();return;}
+  if(event.target.dataset.comparisonMetric){const id=event.target.dataset.comparisonMetric;state.comparisonMetrics=event.target.checked?[...new Set([...state.comparisonMetrics,id])]:state.comparisonMetrics.filter(key=>key!==id);refreshComparisonView();return;}
   if (event.target.dataset.compare) {
     const id=event.target.dataset.compare;
-    state.comparison=event.target.checked ? [...state.comparison,id].slice(0,3) :
-      state.comparison.filter(value=>value!==id);
-    void loadComparison(); return;
+    state.comparison=event.target.checked ? [...new Set([...state.comparison,id])].slice(0,comparisonLimit) : state.comparison.filter(value=>value!==id);
+    void loadComparison();return;
   }
+  if(event.target.dataset.softwareGroup&&state.draft){renderEditor();return;}
+  if(quoteReadOnly())return;
   if (event.target.hasAttribute('data-reference')) {
     const id = event.target.value;
     if (!id) return;
@@ -1471,7 +1487,7 @@ let comparisonRequest = 0;
 async function loadComparison() {
   const request = ++comparisonRequest;
   state.comparisonLoading = true;
-  if (state.editorTab === 'compare') renderEditor();
+  refreshComparisonView();
   try {
     const rows = await Promise.all(state.comparison.map(id => api('quote', undefined, {id})));
     const data = await Promise.all(rows.map(async row => {
@@ -1483,7 +1499,7 @@ async function loadComparison() {
       return { id: row.id, title: row.title, revision: row.current_revision,
         input, versions, tariff: tariffLabel(catalog.catalog),
         reference: referenceLabel(input.reference,catalog.catalog,document.documentElement.lang),
-        result, catalog: catalog.catalog };
+        result, catalog: catalog.catalog, archived:Boolean(row.archived) };
     }));
     if (request !== comparisonRequest) return;
     state.comparisonData = data;
@@ -1491,7 +1507,7 @@ async function loadComparison() {
   finally {
     if (request === comparisonRequest) {
       state.comparisonLoading = false;
-      if (state.mode === 'editor' && state.editorTab === 'compare') renderEditor();
+      refreshComparisonView();
     }
   }
 }
@@ -1508,7 +1524,7 @@ function renderSharedLinks(rows,id,currentRevision=null,ready=true) {
   const needsPublication=!links.length || currentRevision && !links.some(row=>row.revision===Number(currentRevision));
   return `<section class="chiffrage-share-panel"><div class="chiffrage-share-panel-heading"><h3>${localLabel('Partage client','Kundenfreigabe')}</h3></div>
   ${links.length?render(links[0]):`<p>${localLabel('Aucun lien publié.','Noch kein Link veröffentlicht.')}</p>`}
-  ${!needsPublication&&ready&&state.mode==='editor'&&id===state.quote&&state.quoteStage!==2?`<button type="button" class="chiffrage-button" data-action="publishNewRevision" data-id="${escape(id)}">${localLabel('Créer une nouvelle publication','Neue Veröffentlichung erstellen')}</button>`:''}
+  ${!needsPublication&&ready&&state.mode==='editor'&&id===state.quote&&!quoteReadOnly()?`<button type="button" class="chiffrage-button" data-action="publishNewRevision" data-id="${escape(id)}">${localLabel('Créer une nouvelle publication','Neue Veröffentlichung erstellen')}</button>`:''}
   ${needsPublication?`<button type="button" class="chiffrage-button" data-action="shareOffer" data-id="${escape(id)}" ${ready?'':'disabled'}>${ready?localLabel('Publier la version enregistrée','Gespeicherte Version veröffentlichen'):localLabel('Finaliser avant publication','Vor Veröffentlichung fertigstellen')}</button>`:''}
   ${links.length>1?`<details class="chiffrage-share-history"><summary>${localLabel('Historique','Verlauf')} (${links.length-1})</summary>${links.slice(1).map(render).join('')}</details>`:''}
   <div class="chiffrage-share-notes"><p>${localLabel('Pour ajouter ou changer les interlocuteurs visibles : enregistrez le dossier, publiez une nouvelle version, puis partagez son nouveau lien. Les coordonnées de la fiche Prime choisie restent synchronisées.','Um sichtbare Ansprechpersonen hinzuzufügen oder zu wechseln: Dossier speichern, eine neue Version veröffentlichen und den neuen Link teilen. Die Kontaktdaten der gewählten Prime-Person bleiben synchronisiert.')}</p><p>${localLabel('Sans expiration · ouvertures non uniques, aperçus compris.','Ohne Ablaufdatum · Aufrufe einschließlich eigener Vorschauen, nicht eindeutig.')}</p></div></section>`;
@@ -1579,6 +1595,7 @@ root.addEventListener('click', async event => {
   }
   const tab = event.target.closest('[data-editor-tab]');
   if (tab && state.mode === 'editor') {
+    if(tab.dataset.editorTab==='compare'){try{await prepareComparison();}catch(error){notice(()=>errorMessage(error),true);return;}}
     state.editorTab = ({prestations:'composer',analysis:'offer'})[tab.dataset.editorTab]??tab.dataset.editorTab;
     renderEditor();
     const missing = tab.closest('.chiffrage-summary') ? root.querySelector('[data-tab-panel]:not([hidden]) [data-missing-days="true"]') : null;
@@ -1586,16 +1603,28 @@ root.addEventListener('click', async event => {
     else focusWorkspacePanel(root,state.editorTab);
     return;
   }
-  const button = event.target.closest('[data-action]');
+  const button = event.target.closest('[data-action],[data-compare-remove]');
   if (!button) return;
   const action=button.dataset.action;
-  if(action==='editProposal'){if(state.quoteStage!==2)openProposalSettings(button.dataset.key,button);return;}
-  if(action==='softwareDisposition'){if(state.quoteStage===2)return;try{const key=button.dataset.key,propose=button.dataset.disposition==='propose';state.draft=setSoftwareDisposition(state.draft,state.catalog,key,button.dataset.disposition);state.dirty=true;renderEditor();if(propose){const source=[...root.querySelectorAll('[data-action="editProposal"]')].find(node=>node.dataset.key===key);openProposalSettings(key,source);}notice(()=>localLabel('Périmètre modifié · à enregistrer.','Umfang geändert · bitte speichern.'));}catch(error){notice(()=>errorMessage(error),true);}return;}
-  if(action==='clearServiceOverride'){if(state.quoteStage===2)return;const row=state.draft.services.find(line=>line.item_code===button.dataset.service);if(row){delete row.investment_override;state.dirty=true;renderEditor();}return;}
-  if(state.quoteStage===2&&['save','restore','upgrade','showcaseAdd','showcaseRemove','showcaseUp','addPrimeOption','addReferenceLine','addPrime','addPartner','removeExtra','addHosting','removeHosting'].includes(action)){notice(()=>localLabel('Replace ce dossier dans une autre colonne pour le modifier.','Zum Bearbeiten in eine andere Spalte verschieben.'),true);return;}
+  if(button.dataset.compareRemove){state.comparison=state.comparison.filter(id=>id!==button.dataset.compareRemove);state.comparisonData=(state.comparisonData??[]).filter(row=>state.comparison.includes(row.id));++comparisonRequest;state.comparisonLoading=false;refreshComparisonView();return;}
+  if(action==='openComparison') {button.disabled=true;try{state.comparison=[];state.comparisonData=[];await prepareComparison();renderComparison();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
+  if(action==='clearComparison'){state.comparison=[];state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;refreshComparisonView();return;}
+  if(action==='comparisonBack'){state.draft?renderEditor():renderList();return;}
+  if(action==='archives'){if(state.dirty&&!window.confirm(t('chiffrage.workspace.091d0faaf1')))return;button.disabled=true;try{await renderArchives();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
+  if(action==='archiveQuote'||action==='restoreArchive'){
+    const archived=action==='archiveQuote',row=(archived?state.quotes:state.archives??[]).find(row=>row.id===button.dataset.id);if(!row)return;
+    button.disabled=true;
+    try{await api('setArchived',{id:row.id,archived,expected_revision:row.current_revision});state.quotes=await api('list');archived?renderList():await renderArchives();notice(()=>archived?localLabel('Dossier archivé. Retrouve-le dans Archives.','Dossier archiviert. Unter Archiv wiederfinden.'):localLabel('Dossier restauré dans le Kanban.','Dossier im Kanban wiederhergestellt.'));}
+    catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;
+  }
+
+  if(action==='editProposal'){if(!quoteReadOnly())openProposalSettings(button.dataset.key,button);return;}
+  if(action==='softwareDisposition'){if(quoteReadOnly())return;try{const key=button.dataset.key,propose=button.dataset.disposition==='propose';state.draft=setSoftwareDisposition(state.draft,state.catalog,key,button.dataset.disposition);state.dirty=true;renderEditor();if(propose){const source=[...root.querySelectorAll('[data-action="editProposal"]')].find(node=>node.dataset.key===key);openProposalSettings(key,source);}notice(()=>localLabel('Périmètre modifié · à enregistrer.','Umfang geändert · bitte speichern.'));}catch(error){notice(()=>errorMessage(error),true);}return;}
+  if(action==='clearServiceOverride'){if(quoteReadOnly())return;const row=state.draft.services.find(line=>line.item_code===button.dataset.service);if(row){delete row.investment_override;state.dirty=true;renderEditor();}return;}
+  if(quoteReadOnly()&&['save','restore','upgrade','showcaseAdd','showcaseRemove','showcaseUp','addPrimeOption','addReferenceLine','addPrime','addPartner','removeExtra','addHosting','removeHosting'].includes(action)){notice(()=>localLabel('Replace ce dossier dans une autre colonne pour le modifier.','Zum Bearbeiten in eine andere Spalte verschieben.'),true);return;}
 
   if(action==='publishNewRevision'){
-    if(state.mode!=='editor'||button.dataset.id!==state.quote||state.dirty||state.quoteStage===2||currentCompletion().length){notice(()=>localLabel('Enregistre et complète le chiffrage avant publication.','Kalkulation vor Veröffentlichung speichern und ergänzen.'),true);return;}
+    if(state.mode!=='editor'||button.dataset.id!==state.quote||state.dirty||quoteReadOnly()||currentCompletion().length){notice(()=>localLabel('Enregistre et complète le chiffrage avant publication.','Kalkulation vor Veröffentlichung speichern und ergänzen.'),true);return;}
     button.disabled=true;
     let savedRevision=false;
     try{
@@ -1906,6 +1935,7 @@ root.addEventListener('click', async event => {
       return;
     }
   } catch (error) {
+    if(error.code==='quoteArchived'){state.quoteArchived=true;renderEditor();}
     if(error.code==='quoteFinalized'){state.quoteStage=2;renderEditor();}
     notice(() => errorMessage(error), true);
     if (error.status === 401 && state.draft && !root.querySelector('#chiffrageReconnect')) {
@@ -1949,11 +1979,11 @@ subscribePreferences(name => {
   if (name === 'language') state.priceFeedback='';
   if (state.message && state.messageResolver) state.message=state.messageResolver();
   if(state.mode==='primeBoard'&&state.primeBoardController){state.primeBoardController.refresh();return;}
-  if (state.authenticated) state.mode === 'editor' ? renderEditor() : state.mode==='catalog' ? renderCatalogManager() : state.mode==='reference' ? renderReference() : renderList();
+  if (state.authenticated) state.mode === 'editor' ? renderEditor() : state.mode==='catalog' ? renderCatalogManager() : state.mode==='reference' ? renderReference() : state.mode==='compare' ? renderComparison() : state.mode==='archives' ? void renderArchives() : renderList();
   else if (state.loaded) renderLogin();
 });
 if (new URLSearchParams(location.search).get('view') === 'chiffrage') load();
 
-root.addEventListener('toggle',event=>{if(event.target.matches?.('.chiffrage-rename')&&event.target.open){if(state.quoteStage===2){event.target.open=false;return;}const input=event.target.querySelector('input');input.dataset.before=input.value;input.focus();input.select();}},true);
+root.addEventListener('toggle',event=>{if(event.target.matches?.('.chiffrage-rename')&&event.target.open){if(quoteReadOnly()){event.target.open=false;return;}const input=event.target.querySelector('input');input.dataset.before=input.value;input.focus();input.select();}},true);
 root.addEventListener('keydown',event=>{const detail=event.target.closest?.('.chiffrage-rename');if(!detail||!event.target.matches('input')||!['Enter','Escape'].includes(event.key))return;event.preventDefault();if(event.key==='Escape'){event.target.value=event.target.dataset.before??event.target.defaultValue;setValue('title',event.target.value);}detail.open=false;detail.querySelector('summary').focus();});
 window.addEventListener('focus',()=>{if(state.authenticated&&state.mode==='list')void refreshBoard().catch(()=>{});});

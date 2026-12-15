@@ -933,3 +933,11 @@ html[data-skin="helvetia"] .chiffrage-editor .prime-investment-equation{--rebate
 .prime-offer-contact-card h4{margin:0 0 4px;font-size:18px;color:var(--offer-text)}
 .prime-offer-contact-card a{color:var(--offer-text);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:600px){.prime-offer-contacts>div{grid-template-columns:minmax(0,1fr)}}
+
+/* One document shell shared by the workspace preview and the customer link. */
+.client-offer{border-radius:clamp(0px,1.8vw,20px);overflow:hidden;border:1px solid var(--skin-border-soft);box-shadow:var(--skin-shadow)}
+.client-offer-footer{display:flex;justify-content:center;flex-wrap:wrap;gap:var(--offer-title-gap);padding:var(--offer-space-6) var(--offer-gutter);text-align:center;color:#c2d1e4;background:#132137;font-size:14px;border-top:1px solid #ffffff22}
+.client-offer-footer p{flex-basis:100%;margin:0;line-height:1.5}
+.prime-offer-provisional{padding:16px 24px;margin:0;background:var(--quote-warning);color:#111;font-size:14px}
+
+@media(max-width:850px){.client-offer{border:0;border-radius:0}}
