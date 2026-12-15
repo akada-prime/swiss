@@ -1340,3 +1340,24 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
   Platinum → Gold avec écart négatif, prix manquants, zéro, égalité, dérogations
   et traduction DE. Ouverture/repliage et six largeurs vérifiés en navigateur,
   sans débordement ; texte DE et version papier claire contrôlés.
+
+
+## 2026-12-15 — Référence Abacus au choix de l’ERP
+
+- Le choix d’Abacus applique un périmètre privé versionné : modules et jours
+  propres à l’ERP. Les habitants, collaborateurs, volumes, prestations
+  transversales et autres solutions restent ceux du dossier cible.
+- À la première activation d’une nouvelle référence, les anciens modules
+  Abacus mémorisés ne remplacent plus le nouveau panier. Un retrait puis ajout
+  ultérieur de cette même référence conserve les ajustements manuels.
+- La version Abacus et ses classes de facturation sont épinglées séparément
+  des conditions commerciales et de la version innosolv. Les dossiers déjà
+  équipés ne changent pas à l’ouverture ; leurs historiques restent inchangés.
+- Les données de référence et les tarifs restent dans le catalogue privé,
+  sans copie des données client dans le dépôt. Activation privée après
+  publication du chargeur compatible. Aucun dossier client réécrit.
+- Validation : 332 tests, build, six largeurs de 360 à 2560 px sans débordement,
+  retrait/ajout de l’ERP sur desktop et Natel avec un catalogue synthétique.
+  Recalcul indépendant des deux snapshots réels et adaptation de la référence
+  aux dimensions du dossier cible vérifiés hors dépôt, sans écriture client.
+- Cache 20261215-abacus-reference-r1 ; compteur dynamique, fallback 742.

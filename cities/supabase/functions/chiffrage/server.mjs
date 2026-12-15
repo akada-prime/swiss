@@ -1,4 +1,5 @@
 import {classifiedPublicCosts} from './public-cost-details.mjs';
+import {catalogParameters} from './catalog-parameters.mjs';
 import {archiveReasons} from '../../../app/chiffrage/archive.js';
 import {cleanInnosolvCatalog} from '../../../app/chiffrage/module-labels.js';
 import {safeContact,validateContact,validateDossier} from '../../../app/chiffrage/dossier-data.js';
@@ -115,20 +116,21 @@ async function loadCatalog(versions) {
     db('chiffrage_catalog_versions', { query: { select: 'id,vendor,version,effective_from,active',
       id: filter } })
   ]);
-  if (versionsRows.length !== ids.length || parameterRows.length !== 1)
+  if (versionsRows.length !== ids.length || !parameterRows.length)
     throw new Error('Incomplete private catalog');
   for (const version of versionsRows) {
     if (versions[version.vendor] !== version.id) throw new Error('Catalog vendor mismatch');
   }
-  if (parameterRows[0].content.lcm?.some(entry => entry.status === 'draft_unapproved'))
+  const parameters=catalogParameters(parameterRows,versionsRows);
+  if (parameters.lcm?.some(entry => entry.status === 'draft_unapproved'))
     throw new Error('Unapproved LCM reference');
   const sharedLayout=await sharedPrimeLayout();
-  if(sharedLayout)parameterRows[0].content.prime_layout=sharedLayout.content.prime_layout;
+  if(sharedLayout)parameters.prime_layout=sharedLayout.content.prime_layout;
   if(versionsRows.some(row=>row.vendor==='commercial'&&!row.active)){
     const [active]=await db('chiffrage_catalog_versions',{query:{select:'id',vendor:'eq.commercial',active:'eq.true'}});
-    if(active){const [shared]=await db('chiffrage_parameters',{query:{select:'content',catalog_version_id:`eq.${active.id}`}});parameterRows[0].content.prime_options=shared?.content.prime_options??parameterRows[0].content.prime_options;}
+    if(active){const [shared]=await db('chiffrage_parameters',{query:{select:'content',catalog_version_id:`eq.${active.id}`}});parameters.prime_options=shared?.content.prime_options??parameters.prime_options;}
   }
-  return cleanInnosolvCatalog({ items: items.map(row => row.content), parameters: parameterRows[0].content,
+  return cleanInnosolvCatalog({ items: items.map(row => row.content), parameters,
     versions: versionsRows });
 }
 
