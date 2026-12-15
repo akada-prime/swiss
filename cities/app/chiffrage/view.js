@@ -369,7 +369,7 @@ async function firstDraft(row) {
   state.title = `${row.name} — ${t('chiffrage.ui.variant')} ${1 + state.quotes.filter(quote => Number(quote.bfs_id) === Number(row.id)).length}`;
   state.revision = null;
   state.quote = null;
-  state.quoteStage=0;state.saveNumber=0;
+  state.quoteStage=0;state.saveNumber=0;state.quoteArchived=false;
   state.editorTab = 'composer';
   state.mode = 'editor';
   notice('');
@@ -1884,7 +1884,7 @@ root.addEventListener('click', async event => {
         title: state.title + (duplicate ? ` — ${t('chiffrage.ui.copySuffix')}` : ''),
         manual_save:action==='save',catalog_versions: state.versions,
         input: state.draft, allow_incomplete: true });
-      state.quote = saved.id; state.revision = saved.revision; state.dirty=false;
+      state.quote = saved.id; state.revision = saved.revision; state.dirty=false;state.quoteArchived=false;
       state.quoteStage=saved.workflow_stage??0;state.saveNumber=saved.save_number??0;
       history.replaceState(history.state,'',quoteAddress(state.quote));
       let listError = false;
