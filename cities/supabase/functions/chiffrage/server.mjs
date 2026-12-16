@@ -81,6 +81,7 @@ async function db(path, { method = 'GET', payload, query = {}, single = false,
   }, body: payload == null ? undefined : JSON.stringify(payload) });
   if (!response.ok) {
     const detail = await response.text();
+    if(detail.includes('Historical quote locked')){const error=new Error('Historical quote locked');error.status=423;error.code='historicalLocked';throw error;}
     if(detail.includes('Quote archived')){const error=new Error('Quote archived');error.status=423;error.code='quoteArchived';throw error;}
     if(detail.includes('Quote finalized')){const error=new Error('Quote finalized');error.status=423;error.code='quoteFinalized';throw error;}
     if (response.status === 409 || detail.includes('Revision conflict')) {
@@ -145,6 +146,8 @@ async function savedQuote(id, revision) {
 
 async function writeQuote(payload) {
   const input = payload.input;
+  if(input?.historical||payload.source_kind==='historical')throw Object.assign(new Error('Historical quote locked'),{status:423,code:'historicalLocked'});
+  if(payload.id){const existing=await savedQuote(payload.id);if(existing?.source_kind==='historical')throw Object.assign(new Error('Historical quote locked'),{status:423,code:'historicalLocked'});}
   if (!input || !Number.isInteger(input.bfs_id) || !input.name || !input.canton ||
     !Number.isInteger(input.dimensions?.population)) throw new Error('Invalid commune input');
   const products = input.products ?? [];
@@ -243,6 +246,7 @@ async function publishClientOffer(payload) {
   if (!uuidPattern.test(payload?.id ?? '')) return fail('Invalid quote id', 400);
   const quote = await savedQuote(payload.id);
   if (!quote?.snapshot) return fail('Quote not found', 404);
+  if(quote.source_kind==='historical')return json({error:'Historical quote locked',code:'historicalLocked'},423);
   // Resolve labels against the versions pinned to this saved revision.
   // The private catalog never leaves this function: only the allowlisted
   // display names are included in the customer snapshot.
@@ -429,6 +433,7 @@ export default async function handler(request) {
     if (action === 'export' && request.method === 'GET') {
       const quote = await savedQuote(url.searchParams.get('id') ?? '');
       if (!quote?.snapshot) return fail('Quote not found', 404);
+  if(quote.source_kind==='historical')return json({error:'Historical quote locked',code:'historicalLocked'},423);
       if (quote.snapshot.result?.status === 'incomplete')
         return json({ error: 'Incomplete quote', code: 'quoteIncomplete' }, 422);
       const bytes = exportQuoteXlsx(quote, { internal: url.searchParams.get('scope') === 'internal' });
@@ -440,6 +445,7 @@ export default async function handler(request) {
     }
     return fail('Unknown operation', 404);
   } catch (error) {
+    if(error.code==='historicalLocked')return json({error:'Historical quote locked',code:'historicalLocked'},423);
     if(error.code==='quoteArchived')return json({error:'Quote archived',code:'quoteArchived'},423);
     if(error.code==='quoteFinalized')return json({error:'Quote finalized',code:'quoteFinalized'},423);
     const detail = calculationError(error);
