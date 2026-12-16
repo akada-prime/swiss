@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "radar-state-v1",
-    "generatedAt": "2026-12-14T22:40:34.174Z",
+    "generatedAt": "2026-12-16T01:12:17.629Z",
     "mode": "deterministic-watch",
     "bootstrapDays": null,
     "notice": "Mesures issues du dernier passage mécanique. Une erreur de source n’est jamais comptée comme un silence."
@@ -20,28 +20,28 @@
     "unchanged": 0
   },
   "detection": {
-    "changes": 4,
-    "newDocuments": 1756,
+    "changes": 1,
+    "newDocuments": 35,
     "pendingCandidates": 200,
     "bootstrapDays": null,
-    "bootstrapCandidates": 72
+    "bootstrapCandidates": 4
   },
   "analysis": {
     "analyzed": 8,
     "published": 8
   },
   "economy": {
-    "requests": 13,
+    "requests": 5,
     "notModified": 0,
     "unchanged": 0,
-    "downloaded": 10,
+    "downloaded": 5,
     "aiCalls": 0
   },
   "sourceState": {
     "simap-romandie": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-14T22:40:28.086Z",
-      "lastSuccessAt": "2026-12-14T22:40:28.087Z",
+      "lastCheckAt": "2026-12-16T01:12:17.629Z",
+      "lastSuccessAt": "2026-12-16T01:12:17.629Z",
       "seenIds": [
         "98f97c4149ff1b865f85ed7aa700d9af48131e844712b39fd5c5a9ce5a85f25e",
         "edf276fecedf7cbb0aa7785a79652413ea7e02282fe939b2fccc007ff6769446",
@@ -1862,13 +1862,48 @@
         "b2071484fe68620132dcd3174147408501273ccda7153bea884c0b6b439a5f92",
         "8bb5ffe797eb1d91183a65e9cbb5adf51962209bb307fd469a9fb24620466ee4",
         "cb1e95498aa16775264eec371da434c67ed02c95ea2b812c46790296a3c47a87",
-        "3e37df578fa7865abcf36b9a8dae8064ebc834e019c53ecf4310d725be37086a"
+        "3e37df578fa7865abcf36b9a8dae8064ebc834e019c53ecf4310d725be37086a",
+        "dd69e7d8d438ae0df7ab2bfaf6aa39b7c7aef4bcb9310a3cb6628d5f155f94ce",
+        "366a67dafc6b355b6820cca3b4ab37c68cc851ae1457c7ba8779ebed167ba7bb",
+        "f8072b74ee338e7404b1070cb02e2fd7bc91ba43bfc5c01a8155b404d17004c8",
+        "513deb4384ac570fc88d440fc0ffdcb154062272e80e3e00dfac25b88bd55fc2",
+        "b50408de5e548246b9a1b4bd10d4640fe50232983501659f1d7ec14824afc679",
+        "8ef41cd4f8cde2e5e9b3481cc1b7375ea7e9332a3bc35451930b4fc2dcb20517",
+        "6e7fb632cad2252bfdfc08a65a082331f010454ee19b37b3ab1ad28fd4714d9b",
+        "634268e44653db3b4045d7c07315b99bdf680cb8bd1d306f9cd27c075a096934",
+        "89c429890276890619463b690444509e4d92d1da9c92dd03f0ec2a5fbd551f66",
+        "829e6cd819af7aaa19b528988a59fee7577e92fe303e12ecd22f846eb873273f",
+        "2c766e6d987937cc991a112faa70abf36e3f79e7a5abf33425edcfdc6d9374e9",
+        "836139b510bdd552467519fa7b8eb1f80ddf5b3dfbde9754bb2df6053a6dcc37",
+        "edc510da63885002255b6f9c6b96079145809972461bbf4fb50d4da550401fcb",
+        "98a3fbed0f086b572bac4aa2fcce49ce8a479f1370a39ebe5b4d1b6a9c0d74cb",
+        "c89d0079aa7088356539b66fd0057f6611f01b22eab765a8f51e9f7dc58cfa94",
+        "c11c13d43e93c3240cce37004472378621d149ee91aa6058cfc1ce93bba3a4bc",
+        "2bdc2c175f87ce7cc8b876994acc3cd77f6f4bca7fc2eb1d145ab29e05ed8d26",
+        "a0b7b79ba44d096d42bc8aac439572e5c5cd6968f64108179a50aaaa0666b688",
+        "8d6ddcae17e923f019681214004b070351acd744a985d9025996891431ec3d3b",
+        "6a1aa998ed3358a186c28a96d0bb81b30b9a6477b7a93b4c18e3f570d90075f8",
+        "c905542526f3759e86c0fc19d3f6e076f9181ba7a15a6f663a0fbbf53bb1db97",
+        "f6fb52a099669b4dcd3da35d1c16c207f73bb16f38960514c1cc90e2d3befb51",
+        "6a0e5c120b0359dcf6211eff55cca37f387c552ea73bfdef44d097998589354a",
+        "931aae9c0bdac17663ca1aa659cb5dea33aec2bee5058447775f1afd1d339022",
+        "18875e1529cc62bc8ee0dc902d8328eb33b6001dcb2a80f3ddf22712e04fe938",
+        "d2cfde4314ed32420482136b128de84a09c0386aaa7271deb6b7bc465eb3bc66",
+        "aa9cf2033d8a9f97a4016bf5be88212aa7f2b9b429572a0c971b720b979158ac",
+        "2a30d20165264ccd1e49f8310792b04f62133eccdcd0b26a108e5bdb963630f4",
+        "1ee1425a8319b1090449f8ddd6ec866cc7a5612e5813a2dad01f8275f62080f4",
+        "c7d783d51cd953d4a706a5d1d23edaf287c8e201ba45d054e767012ad47d6714",
+        "7e5f1a4783aa698902c57179175dc66ef528799701853eb0e3b4fba819d5de87",
+        "11f931515e0510685a41a545007ba0602a81d3e95e745cede521011a66dfeabf",
+        "c59f7c4207688e02b2667c899275a09a9b9f6fa34c28f830e72205feb2c2a5fb",
+        "0e9b4973db11d31bb7492f46b06826616d849e7e2f20ef51935926b0e0797bb7",
+        "da79da30a8b082293f8bc6b8eb55065535c893a856e68ebdbede95c1da687cc0"
       ],
-      "itemCount": 115,
+      "itemCount": 78,
       "error": null,
       "baselined": true,
       "intervalHours": 24,
-      "nextCheckAt": "2026-12-15T22:40:28.087Z"
+      "nextCheckAt": "2026-12-17T01:12:17.629Z"
     },
     "yverdon-preavis": {
       "status": "healthy",
