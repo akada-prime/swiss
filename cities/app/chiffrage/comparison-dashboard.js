@@ -1,4 +1,4 @@
-import {isHistorical,historicalComparison} from './historical.js?v=20261216-history-r1';
+import {isHistorical,historicalComparison} from './historical.js?v=20261216-billing-r1';
 import {archiveReason,archiveLabel} from './archive.js?v=20261215-feedback-r1';
 import {commercialPriceGroup} from './commercial-breakdown.js?v=20261119-annual-left-r2';
 import {includedForParent} from './module-catalog.js?v=20261119-dossier-date-r2';
@@ -28,6 +28,7 @@ export const comparisonMetrics=[
   ['management','Gestion de projet','Projektleitung'],['otherServices','Prestations complémentaires','Zusätzliche Leistungen']
  ].map(([key,fr,de])=>({id:`service:${key}`,group:'services',fr,de,kind:'effort'})),
  {id:'investment',group:'budget',fr:'Investissement net HT',de:'Nettoinvestition exkl. MWST',kind:'money'},
+ {id:'billing2026',group:'budget',fr:'Facturation 2026 · montants source',de:'Fakturaexport 2026 · Quellbeträge',kind:'money'},
  {id:'annual',group:'budget',fr:'Budget annuel HT',de:'Jahresbudget exkl. MWST',kind:'money'},
  {id:'tco',group:'budget',fr:'Budget sur 5 ans HT',de:'Budget über 5 Jahre exkl. MWST',kind:'money'},
  {id:'hosting',group:'context',fr:'Hébergement',de:'Hosting',kind:'text'},
@@ -81,7 +82,7 @@ export function comparisonProject(project) {
  return {...project,values,energy,incomplete:!result||result.status==='incomplete',source:project.live?'current_draft':'saved_snapshot'};
 }
 export function availableComparisonMetrics(projects) {
- return comparisonMetrics.filter(metric=>!metric.tool||projects.some(project=>{
+ return comparisonMetrics.filter(metric=>metric.id==='billing2026'?projects.some(project=>finite(project.values.billing2026)):!metric.tool||projects.some(project=>{
   const value=project.values[metric.id];return metric.kind==='effort'?value?.days!==0||value?.amount!==0:value>0;
  }));
 }
@@ -116,7 +117,7 @@ export function comparisonDashboard(rawProjects,{label:l=fr=>fr,number=String,me
     <div class="comparison-project-finances">${[['investment',l('Investissement net HT','Nettoinvestition')],['annual',l('Annuel HT','Jährlich')]].filter(([key])=>chosen.has(key)).map(([key,title])=>`<div><span>${key==='investment'&&project.historical?text(project.budgetLabel):title}</span><strong>${finite(values[key])?number(values[key]):'—'}</strong><small>${key==='annual'?l('CHF / an','CHF / Jahr'):'CHF'}</small></div>`).join('')}</div>
     <div class="comparison-effort-hero"><span>${l('Charge du projet · prestations','Projektaufwand · Leistungen')}</span>${metricValue(values.effort,{kind:'effort'},mode,l,number)}</div>
     <div class="comparison-project-facts">${chosen.has('population')?`<span>${finite(values.population)?number(values.population):'—'} ${l('habitants','Einwohner')}</span>`:''}${chosen.has('meters')?`<span>${project.energy?`${number(values.meters)} ${l('compteurs','Zähler')}`:l('Sans compteurs retenus','Ohne gewählte Zähler')}</span>`:''}<span>${['innosolv','pce','abacus','prime','partners'].every(tool=>finite(values['modules:'+tool]))?number(['innosolv','pce','abacus','prime','partners'].reduce((sum,tool)=>sum+values['modules:'+tool],0)):'—'} ${l('modules retenus','gewählte Module')}</span></div>
-    ${project.historical?`<p class="chiffrage-helper">${text(project.scope)} · Montants PDF ; jours et modules Excel. Les périmètres et options peuvent différer.</p>`:''}${difference.length?`<div class="comparison-reference-delta"><span>${l('Écart à la référence','Abweichung zur Referenz')}</span><strong>${difference.map(text).join(' · ')}</strong></div>`:''}
+    ${project.historical?`<p class="chiffrage-helper">${text(project.scope)} · Montants PDF ; jours et modules Excel. Les périmètres et options peuvent différer.</p>${finite(values.billing2026)?`<p class="chiffrage-helper"><strong>Export facturation 2026 : ${number(values.billing2026)} CHF</strong> · prorata non vérifié.</p>`:''}`:''}${difference.length?`<div class="comparison-reference-delta"><span>${l('Écart à la référence','Abweichung zur Referenz')}</span><strong>${difference.map(text).join(' · ')}</strong></div>`:''}
   </article>`;
  }).join('')}</div></section>`;
  const controls=`<div class="comparison-controls"><fieldset class="comparison-mode"><legend>${l('Lecture des prestations','Leistungsansicht')}</legend>${[['both',l('Jours + CHF','Tage + CHF')],['days',l('Jours','Tage')],['money','CHF']].map(([key,title])=>`<label><input type="radio" name="comparison-unit" data-comparison-unit value="${key}" ${mode===key?'checked':''}><span>${title}</span></label>`).join('')}</fieldset><details class="comparison-metric-picker" data-disclosure-key="comparison-metrics"><summary>${l('Indicateurs à afficher','Anzuzeigende Kennzahlen')} · ${available.filter(row=>chosen.has(row.id)).length}</summary><div>${available.map(metric=>`<label><input type="checkbox" data-comparison-metric="${metric.id}" ${chosen.has(metric.id)?'checked':''}><span>${l(metric.fr,metric.de)}</span></label>`).join('')}</div></details></div>`;

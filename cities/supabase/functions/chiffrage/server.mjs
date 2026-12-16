@@ -141,7 +141,8 @@ async function savedQuote(id, revision) {
   if (!quote) return null;
   const rows = await db('chiffrage_revisions', { query: { select: '*',
     chiffrage_id: `eq.${id}`, revision: `eq.${revision ?? quote.current_revision}` } });
-  return { ...quote, snapshot: rows[0] ?? null };
+  const evidence=quote.source_kind==='historical'?await db('chiffrage_historical_evidence',{query:{select:'id,kind,observed_at,content',chiffrage_id:`eq.${id}`,order:'observed_at.desc,id.desc'}}):null;
+  return { ...quote, snapshot: rows[0] ?? null, ...(evidence?{historical_evidence:evidence}:{}) };
 }
 
 async function writeQuote(payload) {
