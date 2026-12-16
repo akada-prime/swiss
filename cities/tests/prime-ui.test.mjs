@@ -38,3 +38,15 @@ test('board stage links survive refresh and are cleared when opening a quote',as
  assert.equal(quoteUrl(stage.href,'demo','offer').hash,'');
  assert.equal(boardStageFromUrl(base+'#board-column-7'),null);
 });
+
+test('light skin preserves branded dark title surfaces and shared offer/catalog spacing',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+ assert.match(await read('app/styles/skins.css'),/:where\(:not\(\.chiffrage-editor-identity \*, \.chiffrage-offer-hero \*\)\)/);
+ assert.match(await read('app/styles/chiffrage-workspace.css'),/\[data-disclosure-key="offer-detail"\]\{margin-top:var\(--quote-space-4\)\}/);
+ assert.match(await read('app/styles/views/chiffrage.css'),/\.chiffrage-catalog-manager>h3\{margin-block:var\(--quote-space-6\) var\(--quote-space-2\)\}/);
+ const {catalogEditor}=await import('../app/chiffrage/catalog-editor.js');
+ const data={parents:[],module_contents:[],prime_options:[]};
+ assert.doesNotMatch(catalogEditor(data,fr=>fr),/data-action="catalogBack"/);
+ assert.match(catalogEditor(data,fr=>fr,null,{returnToDossier:true}),/data-action="catalogBack">← Retour au dossier/);
+});

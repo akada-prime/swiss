@@ -20,16 +20,16 @@ import { bindCommunePicker } from './commune-picker.js?v=20261112-coherence-r1';
 import {workspaceIdentity,workspaceTabs,bindWorkspaceMenus,focusWorkspacePanel,restoreWorkspaceScroll} from './workspace-ui.js?v=20261215-quote-links-r1';
 import {extraOptionId,extraOptionCandidates,offerOptionCandidates,priceOfferOption,offerOptionReview,maxOfferOptions} from './offer-options.js?v=20261119-dossier-date-r2';
 import {offerOptionPriceSummary,offerOptionsEditor,optionReadinessMessage} from './offer-options-editor.js?v=20261119-dossier-date-r2';
-import { referenceShell, bindReference } from './rules-reference-view.js?v=20261211-license-references-r1';
+import { referenceShell, bindReference } from './rules-reference-view.js?v=20261216-ux-r2';
 import { gemeindeOrder, classifiedModules, availableModuleSection, proposedOptions, otherOptions } from './module-classification.js?v=20261119-decomptes-options-r1';
 import { includedForParent, optionApplies } from './module-catalog.js?v=20261119-dossier-date-r2';
 import { bindOfferScope } from '../offer/interactions.js';
 import { customerModuleScope } from './module-scope.js?v=20261119-dossier-date-r2';
-import { catalogEditor, readCatalogRecord } from './catalog-editor.js?v=20261119-dossier-date-r2';
+import { catalogEditor, readCatalogRecord } from './catalog-editor.js?v=20261216-ux-r2';
 import { frenchTypography } from '../core/french-typography.js?v=20261028-offer-polish-r1';
 import { investmentEquation, offerIdentity, offerMap, offerScope, offerServices, offerBreakdown, offerOptions, offerOptionTitle, offerPublisherBilling, offerContacts } from '../offer/presentation.js?v=20261202-lcm-platinum-r1';
-import { t, number } from '../core/i18n.js?v=20261119-roadmap-share-r1';
-import { subscribePreferences } from '../core/preferences.js?v=20261107-jura-r1';
+import { t, number } from '../core/i18n.js?v=20261216-ux-r2';
+import { subscribePreferences } from '../core/preferences.js?v=20261216-ux-r2';
 import { calculateQuote, calculateLcm, calculateOracle, calculateSql, licensedPopulation, suggestedSqlUsers } from './calculate.js?v=20261116-software-target-r4';
 import { energyCodes, isEnergyModule, suggestedVolume, suggestedEmployees, updatePopulation, hostingIncluded, setEnergy } from './configuration.js';
 import { referenceProfiles, serviceDays, applyReference, applyHosting, retainRemoved, moduleId, serviceApplies, defaultModule } from './standards.js?v=20261112-coherence-r1';
@@ -257,7 +257,7 @@ function listFigures(snapshot) {
 }
 function renderCatalogManager(editing = null) {
   state.mode='catalog';
-  root.innerHTML=quoteNavigation('manageCatalog')+`<p class="chiffrage-status" role="status">${escape(state.message)}</p><button type="button" class="chiffrage-button" data-action="primeBoard">${localLabel('Organiser le catalogue Prime commun','Gemeinsamen Prime-Katalog ordnen')}</button>`+catalogEditor(state.moduleCatalog,localLabel,editing);
+  root.innerHTML=quoteNavigation('manageCatalog')+`<p class="chiffrage-status" role="status">${escape(state.message)}</p><button type="button" class="chiffrage-button" data-action="primeBoard">${localLabel('Organiser le catalogue Prime commun','Gemeinsamen Prime-Katalog ordnen')}</button>`+catalogEditor(state.moduleCatalog,localLabel,editing,{returnToDossier:state.catalogReturn==='editor' && Boolean(state.draft)});
   window.scrollTo({top:0,behavior:'instant'});
 }
 function catalogButton() {
@@ -1752,7 +1752,7 @@ root.addEventListener('click', async event => {
     }catch(error){notice(()=>errorMessage(error),true);}return;
   }
   if(action==='manageCatalog') {
-    state.catalogReturn=state.mode;button.disabled=true;
+    if(state.mode!=='catalog')state.catalogReturn=state.mode;button.disabled=true;
     try {state.moduleCatalog=await api('moduleCatalog');renderCatalogManager();}
     catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;
   }

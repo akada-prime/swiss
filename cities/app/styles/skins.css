@@ -237,8 +237,8 @@ html[data-skin="helvetia"] :is(.view-intro-copy,.intro-copy,.intro-count,.kpi-ca
 html[data-skin="light"] :is(.view-intro-copy,.intro-copy,.intro-count,.kpi-card p,.result-line,.table-limit,.stats-card p,.news-panel p,.story-panel p,.roadmap-panel p,.maplibre-metric span,.maplibre-metric small){color:var(--skin-secondary)}
 html[data-skin="helvetia"] :is(.view-tab:not(.active),.nav-tab,.filter-toggle,.filters label,.stats-toolbar label,.map-toolbar label,.result-line button,.news-filters button,.story-angle-tabs button,.roadmap-stage span,.roadmap-stage small),
 html[data-skin="light"] :is(.view-tab:not(.active),.nav-tab,.filter-toggle,.filters label,.stats-toolbar label,.map-toolbar label,.result-line button,.news-filters button,.story-angle-tabs button,.roadmap-stage span,.roadmap-stage small){color:var(--skin-muted)}
-html[data-skin="helvetia"] :is(h1,h2,h3,h4,th,td,td strong,.kpi-card strong,.stats-kpi strong,.stats-card strong,.story-hero h3,.story-fact h4,.roadmap-stage strong,.nav-tab.active),
-html[data-skin="light"] :is(h1,h2,h3,h4,th,td,td strong,.kpi-card strong,.stats-kpi strong,.stats-card strong,.story-hero h3,.story-fact h4,.roadmap-stage strong,.nav-tab.active){color:var(--skin-text)}
+html[data-skin="helvetia"] :is(h1,h2,h3,h4,th,td,td strong,.kpi-card strong,.stats-kpi strong,.stats-card strong,.story-hero h3,.story-fact h4,.roadmap-stage strong,.nav-tab.active):where(:not(.chiffrage-editor-identity *, .chiffrage-offer-hero *)),
+html[data-skin="light"] :is(h1,h2,h3,h4,th,td,td strong,.kpi-card strong,.stats-kpi strong,.stats-card strong,.story-hero h3,.story-fact h4,.roadmap-stage strong,.nav-tab.active):where(:not(.chiffrage-editor-identity *, .chiffrage-offer-hero *)){color:var(--skin-text)}
 html[data-skin="helvetia"] :is(.eyebrow,.stats-kpi>strong,.maplibre-metric strong){color:var(--skin-accent)}
 html[data-skin="light"] :is(.eyebrow,.stats-kpi>strong,.maplibre-metric strong){color:var(--skin-accent)}
 html[data-skin="helvetia"] :is(th,.story-sources,.roadmap-stage header),html[data-skin="light"] :is(th,.story-sources,.roadmap-stage header){background:var(--skin-tint);border-color:var(--skin-border-soft)}

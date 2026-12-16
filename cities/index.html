@@ -19,16 +19,16 @@
         try { const value = localStorage.getItem(key); return accepted.includes(value) ? value : fallback; }
         catch { return fallback; }
       };
-      const storedSkin = preference('prime-communes-skin', ['auto', 'prime-darkweb', 'jura-dark', 'helvetia', 'light'], 'prime-darkweb');
+      const storedSkin = preference('prime-communes-skin', ['auto', 'prime-darkweb', 'jura-dark', 'helvetia', 'light'], 'auto');
       const skinPreference = storedSkin === 'light' ? 'helvetia' : storedSkin;
       const systemSkin = typeof window.matchMedia === 'function'
-        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'prime-darkweb' : 'helvetia')
-        : 'prime-darkweb';
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'jura-dark' : 'helvetia')
+        : 'jura-dark';
       document.documentElement.dataset.skin = skinPreference === 'auto' ? systemSkin : skinPreference;
       document.documentElement.lang = preference('prime-communes-language', ['fr', 'de'], 'fr');
     })();
   </script>
-  <link rel="stylesheet" href="app/styles/main.css?v=20261216-ux-r1">
+  <link rel="stylesheet" href="app/styles/main.css?v=20261216-ux-r2">
 <style>
 html[data-initial-view]:not([data-initial-view="communes"]) #communesView{display:none!important}
 html[data-initial-view="map"] #mapView,
@@ -359,7 +359,7 @@ th.sortable:hover{color:#b8c7da;background:rgba(255,255,255,.045)}
   </section>
   <footer class="site-footer" aria-label="Informations légales et techniques">
     <div class="footer-meta">
-      <span class="footer-version">Prime Communes · version 2.5 · <span data-evolution-count="747" title="Évolutions de Prime Communes">#747</span></span>
+      <span class="footer-version">Prime Communes · version 2.5 · <span data-evolution-count="750" title="Évolutions de Prime Communes">#750</span></span>
       <span class="footer-confidential"><!--i18n:page.243-->Données confidentielles</span>
     </div>
     <div class="footer-legal">
@@ -372,6 +372,6 @@ th.sortable:hover{color:#b8c7da;background:rgba(255,255,255,.045)}
 <div id="drawerRoot"></div>
 <div id="portraitRoot"></div>
 <button class="back-to-top" id="backToTop" type="button" aria-label="Retour en haut" title="Retour en haut"><span aria-hidden="true">↑</span></button>
-<script type="module" src="app/main.js?v=20261216-ux-r1"></script>
+<script type="module" src="app/main.js?v=20261216-ux-r2"></script>
 </body>
 </html>

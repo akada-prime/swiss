@@ -55,7 +55,7 @@
 .chiffrage-view input[type=number]{font-variant-numeric:tabular-nums}
 .chiffrage-view input:not([type=checkbox]):not([type=radio]),.chiffrage-view select{width:100%}
 .chiffrage-view input:is([type=checkbox],[type=radio]){flex:0 0 18px;min-height:0;width:18px;height:18px;margin:0;padding:0;accent-color:var(--skin-accent);box-shadow:none}
-.chiffrage-helper{margin:8px 0 0;color:var(--skin-muted);font-size:13px;line-height:1.6}
+.chiffrage-helper{margin:8px 0 0;color:var(--skin-muted);font-size:var(--pc-ui-font);line-height:1.6}
 .chiffrage-helper button{margin-left:6px}
 .chiffrage-choice-group{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:0;border:0;min-width:0}
 .chiffrage-choice-group legend{font-weight:600;font-size:15px;margin-bottom:10px;color:var(--skin-text)}
@@ -455,6 +455,7 @@
 .chiffrage-catalog-record{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--skin-border-soft)}
 .chiffrage-catalog-record small{display:block;color:var(--skin-secondary);font-size:14px;margin-top:4px}
 .chiffrage-catalog-manager .chiffrage-panel{max-width:none}
+.chiffrage-catalog-manager>h3{margin-block:var(--quote-space-6) var(--quote-space-2)}
 .chiffrage-included-functions{grid-column:1/-1;margin-top:6px;font-size:14px;color:var(--skin-secondary)}
 .chiffrage-included-functions summary{cursor:pointer;font-size:14px;font-weight:500}
 .chiffrage-included-functions ul{margin:8px 0 0;padding-left:20px}

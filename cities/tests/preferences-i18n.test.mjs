@@ -22,10 +22,10 @@ test('local preferences validate defaults, restore values and update the documen
     return mediaQuery;
   };
   globalThis.document = { documentElement: { dataset: {}, lang: 'fr' } };
-  const { defaults, choices, getPreference, setPreference, subscribePreferences, applyPreferences } = await import('../app/core/preferences.js?v=20261107-jura-r1');
-  assert.deepEqual(defaults, { skin: 'prime-darkweb', language: 'fr' });
+  const { defaults, choices, getPreference, setPreference, subscribePreferences, applyPreferences } = await import('../app/core/preferences.js?v=20261216-ux-r2');
+  assert.deepEqual(defaults, { skin: 'auto', language: 'fr' });
   assert.deepEqual(choices.skin, ['auto', 'prime-darkweb', 'jura-dark', 'helvetia']);
-  assert.equal(getPreference('skin'), 'prime-darkweb');
+  assert.equal(getPreference('skin'), 'auto');
   assert.equal(getPreference('language'), 'fr');
   const changes = [];
   const unsubscribe = subscribePreferences((name, value) => changes.push([name, value]));
@@ -42,11 +42,14 @@ test('local preferences validate defaults, restore values and update the documen
   setPreference('language', 'fr');
   assert.deepEqual(changes, [['skin', 'helvetia'], ['language', 'de']]);
   assert.equal(values.get('prime-communes-skin'), 'auto');
-  assert.equal(document.documentElement.dataset.skin, 'prime-darkweb');
+  assert.equal(document.documentElement.dataset.skin, 'jura-dark');
   assert.equal(typeof mediaListener, 'function');
   mediaQuery.matches = false;
   mediaListener();
   assert.equal(document.documentElement.dataset.skin, 'helvetia');
+  setPreference('skin','prime-darkweb');
+  mediaListener();
+  assert.equal(document.documentElement.dataset.skin,'prime-darkweb');
 
   setPreference('skin','jura-dark');
   applyPreferences();
@@ -64,7 +67,7 @@ test('local preferences validate defaults, restore values and update the documen
   values.set('prime-communes-skin', 'invalid');
   values.set('prime-communes-language', 'it');
   applyPreferences();
-  assert.equal(document.documentElement.dataset.skin, 'prime-darkweb');
+  assert.equal(document.documentElement.dataset.skin, 'jura-dark');
   assert.equal(document.documentElement.lang, 'fr');
   assert.throws(() => setPreference('skin', 'light'), TypeError);
   assert.throws(() => setPreference('skin', 'invalid'), TypeError);
@@ -81,9 +84,9 @@ test('the early bootstrap applies skin and html lang before styles and the main 
   const modules = await read('app/main.js');
   assert.match(css, /skins\.css/);
   assert.match(css, /settings\.css/);
-  assert.match(modules, /core\/preferences\.js\?v=20261107-jura-r1/);
-  assert.match(modules, /core\/runtime\.js\?v=20261204-population-r1/);
-  assert.match(modules, /prime-communes-data-1\.5\.js\?v=20261204-population-r1/);
+  assert.match(modules, /core\/preferences\.js\?v=20261216-ux-r2/);
+  assert.match(modules, /core\/runtime\.js\?v=20261216-ux-r2/);
+  assert.match(modules, /prime-communes-data-1\.5\.js\?v=20261216-ux-r2/);
   assert.match(modules, /chiffrage\/view\.js\?v=[\w-]+/);
   assert.match(await read('app/chiffrage/view.js'),
     /\.\/calculate\.js\?v=20261116-software-target-r4/);
@@ -128,7 +131,7 @@ test('settings opens as a dialog, changes both preferences and closes with Escap
     getElementById: id => ({settingsTrigger:trigger,settingsPanel:panel,settingsBackdrop:backdrop,settingsClose:close})[id],
     addEventListener: (name,handler) => listeners.set(`document:${name}`,handler) };
   await import('../app/core/settings.js');
-  assert.equal(radios.find(input => input.value === 'prime-darkweb').checked, true);
+  assert.equal(radios.find(input => input.value === 'auto').checked, true);
   assert.equal(radios.find(input => input.value === 'fr').checked, true);
   listeners.get('settingsTrigger:click')();
   assert.equal(panel.hidden, false);

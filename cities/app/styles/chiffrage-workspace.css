@@ -302,6 +302,7 @@ body:has(#chiffrageView:not([hidden]) .chiffrage-editor) { overflow-x:clip;overf
 
 #chiffrageOffer{width:100%;max-width:1116px;margin:0 auto}
 .chiffrage-offer-tools{margin:0 0 16px;border:1px solid var(--skin-border-soft);border-radius:12px;padding:12px 16px}
+.chiffrage-offer-tools[data-disclosure-key="offer-detail"]{margin-top:var(--quote-space-4)}
 .chiffrage-offer-tools>summary{font-weight:650;cursor:pointer;min-height:24px}
 .chiffrage-workspace:has(#chiffrage-panel-offer:not([hidden])) #chiffrageMobileSummary{display:none}
 .chiffrage-workspace:has(#chiffrage-panel-offer:not([hidden])) .chiffrage-offer-body{max-width:none}
