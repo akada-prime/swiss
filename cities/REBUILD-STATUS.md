@@ -1387,3 +1387,6 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
 - Double protection : contrôles serveur et triggers Postgres (métadonnées financières, révisions, suppression, restauration). Seuls titre et date technique de renommage peuvent changer. Le garde des dossiers finalisés autorise aussi le titre, conformément au contrat du renommage indépendant.
 - Recette : suite Node, build Vite, reprise synthétique aux six largeurs, comparaison préremplie et renommage. Test transactionnel Postgres : neuf mutations refusées, titre accepté, transaction annulée sans donnée de test persistante.
 - Livraison additive : aucune modification CSS, aucun recalcul des dossiers natifs ; chantier UX indépendant préservé. Pied de page dynamique maintenu, fallback de livraison #745.
+
+- Import exécuté et relu : huit dossiers gagnés historiques, une révision chacun ; empreinte des sept dossiers natifs et de leurs 69 révisions inchangée. Contrôles Supabase avant/après : mêmes classes de constats, aucun nouveau constat de sécurité/performance/santé.
+- Entrée JavaScript renouvelée pour charger la nouvelle lecture historique après rafraîchissement ; identité communale historique utilise le même chargement de carte/blason que les dossiers natifs. Fallback de livraison #746.

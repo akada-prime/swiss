@@ -1092,6 +1092,7 @@ function renderHistoricalEditor({resetScroll=false}={}) {
   root.innerHTML=`<div class="chiffrage-editor">${workspaceNavigation()}<div class="chiffrage-actions"><button class="chiffrage-button" data-action="archives">Archives</button><button class="chiffrage-button" data-editor-tab="${state.editorTab==='compare'?'composer':'compare'}">${state.editorTab==='compare'?'Retour à la reprise':'Comparer les projets'}</button></div><div class="chiffrage-workspace">${workspaceHero()}<p class="chiffrage-status" role="status"></p>${state.editorTab==='compare'?`<div id="chiffrage-panel-compare" data-tab-panel="compare" tabindex="-1">${comparisonSection()}</div>`:historicalDocument(state.draft,{money:value=>value==null?'—':number(value,{maximumFractionDigits:2})+' CHF',number})}</div></div>`;
   for(const node of root.querySelectorAll('details')){const key=node.querySelector('summary')?.textContent;if(disclosures.has(key))node.open=disclosures.get(key);}
   if(state.editorTab==='compare')filterComparisonCandidates();restoreWorkspaceScroll(window,scroll,{opening:resetScroll});
+  if(!state.map)void loadTerritory();void loadCoat(state.draft);
 }
 function renderEditor({resetScroll=false}={}) {
   if(state.draft?.historical){renderHistoricalEditor({resetScroll});return;}
