@@ -65,3 +65,17 @@ destructives, le focus clavier et les vieux dossiers en lecture seule.
 À ce jalon, les tests automatisés et le build sont verts. La recette visuelle
 reste explicitement ouverte : aucun navigateur local exécutable n’est fourni
 et le navigateur distant ne peut pas joindre le serveur HTTP de développement.
+
+## Retours de recette — lisibilité
+
+- Automatique est le choix de départ : Helvetia Hell en mode clair, Dark Jura
+  en mode sombre. Prime Dark est un choix explicite ; les choix enregistrés
+  restent inchangés.
+- La couleur d'un titre dépend de sa surface, pas du thème de la page : le
+  bandeau de dossier et le bandeau d'offre restent des surfaces sombres.
+- Réserver les petites tailles aux métadonnées non essentielles. Un texte
+  explicatif reste du texte courant ; la hiérarchie repose d'abord sur la
+  graisse, la couleur lisible et les espacements, pas la multiplication
+  des corps typographiques. Ne pas refondre toutes les tailles à ce jalon.
+- Un retour contextuel apparaît seulement si sa destination est distincte
+  de la navigation générale.

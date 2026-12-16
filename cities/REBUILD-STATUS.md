@@ -1408,3 +1408,11 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
 - Navigation horizontale, Compte et Dossier séparés, fil d’Ariane contextuel et retour colonne ; chevrons et onglets harmonisés.
 - 346 tests réussis ; build Vite réussi. Aucun changement de moteur, serveur, données, migrations, PDF ou publication client.
 - Documentation : docs/prime-ui-design-system.md. Recette visuelle six largeurs et publication branche de test encore ouvertes ; aucun merge ni déploiement production.
+
+### UX 1.0 — retours Helvetia, 16 décembre 2026
+
+- Mode Automatique : Helvetia Hell / Dark Jura selon l’OS ; Prime Dark sur choix explicite, préférences existantes préservées.
+- Titres lisibles sur surfaces sombres, espacement du détail interne et des familles du catalogue, retour au dossier uniquement en contexte.
+- Texte explicatif du référentiel traité comme texte courant. Aucun changement de moteur, catalogue tarifaire, API ou données.
+- Cache synchronisé pour l’unique module de préférences et ses consommateurs, fallback de livraison #750.
+- Comparateur : victoires en vert sémantique de succès, sélection distincte des couleurs de séries ; en-têtes, libellés financiers, valeurs, unités, charge et contexte alignés entre cartes avec les lignes partagées. Notes historiques après les indicateurs ; aucune modification des valeurs comparées.

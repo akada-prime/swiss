@@ -4,7 +4,7 @@ import {publicOfferFromSaved} from '../../supabase/functions/chiffrage/client-pr
 import {offerFigures,offerScope,offerBreakdown,offerOptions} from '../../app/offer/presentation.js';
 import {annualOfferBudget} from '../../app/chiffrage/commercial-breakdown.js';
 const query=new URLSearchParams(location.search);
-const {setPreference}=await import('../../app/core/preferences.js?v=20261107-jura-r1');
+const {setPreference}=await import('../../app/core/preferences.js?v=20261216-ux-r2');
 setPreference('skin',query.get('skin')||'prime-darkweb');
 setPreference('language',query.get('lang')||'fr');
 let columnTitles=['Brouillon','Client','Finale'];
