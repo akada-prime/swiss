@@ -1415,3 +1415,4 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
 - Titres lisibles sur surfaces sombres, espacement du détail interne et des familles du catalogue, retour au dossier uniquement en contexte.
 - Texte explicatif du référentiel traité comme texte courant. Aucun changement de moteur, catalogue tarifaire, API ou données.
 - Cache synchronisé pour l’unique module de préférences et ses consommateurs, fallback de livraison #750.
+- Comparateur : victoires en vert sémantique de succès, sélection distincte des couleurs de séries ; en-têtes, libellés financiers, valeurs, unités, charge et contexte alignés entre cartes avec les lignes partagées. Notes historiques après les indicateurs ; aucune modification des valeurs comparées.

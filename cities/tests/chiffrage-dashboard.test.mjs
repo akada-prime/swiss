@@ -70,3 +70,16 @@ test('a saved configuration reference label never turns a Kanban selection into 
  const first={...make(),reference:'Standard Prime'},second={...make(),id:'second',reference:'Standard Prime'};
  const html=comparisonDashboard([first,second]);assert.doesNotMatch(html,/comparison-reference-badge|Écart à la référence/);
 });
+
+test('comparison overview uses aligned heading, finance, effort, facts and notes regions',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const css=await readFile(new URL('../app/styles/chiffrage-workspace.css',import.meta.url),'utf8');
+ const first={...make(),archived:true,archive_reason:'won'},second={...make(),id:'second'};
+ const html=comparisonDashboard([first,second]);
+ assert.equal((html.match(/class="comparison-project-heading"/g)||[]).length,2);
+ assert.equal((html.match(/class="comparison-project-notes"/g)||[]).length,2);
+ assert.match(html,/data-archive-reason="won"[\s\S]*?Flammes/);
+ assert.match(css,/\[data-archive-reason="won"\]\{--archive-tint:var\(--quote-success\)/);
+ assert.match(css,/\.comparison-project\{grid-row:span var\(--comparison-card-rows\);grid-template-rows:subgrid/);
+ assert.match(css,/\.comparison-pick:has\(input:checked\)\{outline:2px solid var\(--comparison-selection,var\(--quote-number\)\)/);
+});
