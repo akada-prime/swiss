@@ -1,5 +1,6 @@
+import {uiIcon,uiBreadcrumb} from '../core/ui.js?v=20261216-ux-r1';
 import {isHistorical,historicalDocument} from './historical.js?v=20261216-billing-r1';
-import {quoteRoute,quoteUrl,syncQuoteRoute} from './quote-route.js?v=20261215-quote-links-r1';
+import {quoteRoute,quoteUrl,syncQuoteRoute,boardUrl,boardStageFromUrl} from './quote-route.js?v=20261216-ux-r1';
 import {applyErpReference,erpSelection} from './erp-reference.js?v=20261215-abacus-reference-r1';
 import {archiveReason,archiveLabel,archiveReasonOptions,archiveReasons} from './archive.js?v=20261215-feedback-r1';
 import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261216-billing-r1';
@@ -9,7 +10,7 @@ import {populationForQuote,populationReferenceText} from '../core/population.js?
 import {cleanInnosolvCatalog} from './module-labels.js?v=20261119-dossier-date-r2';
 import {swissDate,validOfferDate} from '../offer/document-data.js?v=20261119-dossier-date-r2';
 import {dossierEditor,bindDossier} from './dossier-editor.js?v=20261119-dossier-date-r2';
-import {primeBoard} from './prime-board.js?v=20261118-prime-shared-r3';
+import {primeBoard} from './prime-board.js?v=20261216-ux-r1';
 import { moduleGroup, groupModuleRows, primeModuleOrder } from './module-groups.js?v=20261118-prime-shared-r3';
 import {setSoftwareDisposition} from './software-selection.js?v=20261118-prime-shared-r3';
 import {bindKanban,boardHtml,boardRibbon,cardTools,defaultColumns,quoteStage,saveNumber} from './kanban.js?v=20261215-workspace-r1';
@@ -65,12 +66,8 @@ const ruleOpenIds=new Set();
 const updateRuleResults=bindReference(root,()=>state.ruleCatalog,localLabel,ruleFilters,ruleOpenIds);
 function renderReference() {
   state.mode='reference';
-  root.innerHTML=`<div class="chiffrage-actions"><button type="button" class="chiffrage-button" data-action="referenceBack">← ${localLabel('Revenir au chiffrage','Zurück zur Kalkulation')}</button><button type="button" class="chiffrage-button quiet" data-action="logout">${t('chiffrage.logout')}</button></div>`+referenceShell(state.ruleCatalog,localLabel,ruleFilters);
+  root.innerHTML=quoteNavigation('openReference')+`<div class="chiffrage-actions"><button type="button" class="pc-ui-back" data-action="referenceBack">← ${localLabel('Revenir au chiffrage','Zurück zur Kalkulation')}</button></div>`+referenceShell(state.ruleCatalog,localLabel,ruleFilters);
   updateRuleResults();
-}
-function referenceButton() {
-  if(['catalog','new'].includes(state.mode))return '';
-  return `<button type="button" class="chiffrage-button" data-action="openReference">${localLabel('Référentiel des règles','Regelreferenz')}</button>`;
 }
 
 const cantonName = code => ({ JU: 'Jura', VD: 'Vaud', GE: 'Genève', FR: 'Fribourg',
@@ -170,12 +167,6 @@ function focusCompletion(index=0) {
   return true;
 }
 
-function header() {
-  return `<div class="chiffrage-header"><div>${state.draft ? `<p class="chiffrage-kicker">${state.revision ? t('chiffrage.revision', { revision: state.revision }) : t('chiffrage.workspace.2005dfeb6b')}</p><h2>${t('chiffrage.title')}</h2>` : `<h2>${t('chiffrage.workspace.b246604ad2')}</h2>`}</div>
-    <div class="chiffrage-actions">${state.draft ? `<button class="chiffrage-button quiet" data-action="list">← ${t('chiffrage.back')}</button><button class="chiffrage-button primary" data-action="save">${t('chiffrage.save')}</button>` : ''}
-      ${referenceButton()}<button class="chiffrage-button quiet" data-action="logout">${t('chiffrage.logout')}</button></div></div>
-    <p class="chiffrage-status${state.error ? ' error' : ''}" role="status">${escape(state.message)}</p><div data-completion-container>${completionPanel()}</div>`;
-}
 
 function renderLogin() {
   root.innerHTML = `<div class="chiffrage-panel"><h2>${t('chiffrage.title')}</h2>
@@ -266,7 +257,7 @@ function listFigures(snapshot) {
 }
 function renderCatalogManager(editing = null) {
   state.mode='catalog';
-  root.innerHTML=header()+`<button type="button" class="chiffrage-button" data-action="primeBoard">${localLabel('Organiser le catalogue Prime commun','Gemeinsamen Prime-Katalog ordnen')}</button>`+catalogEditor(state.moduleCatalog,localLabel,editing);
+  root.innerHTML=quoteNavigation('manageCatalog')+`<p class="chiffrage-status" role="status">${escape(state.message)}</p><button type="button" class="chiffrage-button" data-action="primeBoard">${localLabel('Organiser le catalogue Prime commun','Gemeinsamen Prime-Katalog ordnen')}</button>`+catalogEditor(state.moduleCatalog,localLabel,editing);
   window.scrollTo({top:0,behavior:'instant'});
 }
 function catalogButton() {
@@ -275,6 +266,13 @@ function catalogButton() {
 
 const quoteReadOnly=()=>state.quoteStage===2||state.quoteArchived===true;
 
+function focusBoardStage(stage,{focus=false}={}){
+  if(stage==null)return;
+  const heading=root.querySelector('#board-column-'+stage);
+  if(!heading)return;
+  heading.scrollIntoView({block:'start',inline:'nearest'});
+  if(focus)heading.closest('button')?.focus({preventScroll:true});
+}
 function renderList() {
   boardController?.destroy();
   listObserver?.disconnect();
@@ -282,13 +280,7 @@ function renderList() {
   history.replaceState(history.state,'',quoteAddress(null));
   state.mode = 'list'; state.draft = null; state.quote = null; state.quoteArchived=false;
   const rows=state.quotes.filter(row=>!row.archived);
-  root.innerHTML = `<h2 class="chiffrage-list-title">${t('chiffrage.workspace.b246604ad2')}</h2><div class="chiffrage-list-toolbar">
-    <button class="chiffrage-button primary" data-action="new" ${!state.catalog ? 'disabled' : ''}>${localLabel('Nouveau','Neu')}</button>
-    <button class="chiffrage-button" data-action="manageCatalog">${localLabel('Catalogue','Katalog')}</button>
-    <button class="chiffrage-button" data-action="openReference">${localLabel('Règles','Regeln')}</button>
-    <button class="chiffrage-button" data-action="openComparison">${localLabel('Comparer','Vergleichen')}</button>
-    <button class="chiffrage-button" data-action="archives">${localLabel('Archives','Archiv')}</button>
-    <button class="chiffrage-button quiet" data-action="logout">${localLabel('Déconnexion','Abmelden')}</button></div>
+  root.innerHTML = quoteNavigation('list')+`<div class="pc-ui-page-heading"><h2 class="chiffrage-list-title">${t('chiffrage.workspace.b246604ad2')}</h2><button class="chiffrage-button primary" data-action="new" ${!state.catalog ? 'disabled' : ''}>${uiIcon('plus')}${localLabel('Nouveau chiffrage','Neue Kalkulation')}</button></div>
     <p class="chiffrage-status${state.error ? ' error' : ''}" role="status">${escape(state.message)}</p>
     ${state.catalog ? '' : `<p class="chiffrage-warning">${t('chiffrage.noCatalog')}</p>`}
     ${boardHtml(rows,state.board.column_titles,(row,stage)=>`<article class="chiffrage-list-item" data-quote-card="${escape(row.id)}" data-share-ready="pending" data-current-revision="${row.current_revision}">
@@ -303,6 +295,7 @@ function renderList() {
     }
   }, { rootMargin:'300px' });
   root.querySelectorAll('[data-kanban] [data-action="open"]').forEach(node => listObserver.observe(node));
+  focusBoardStage(boardStageFromUrl(location.href));
 }
 
 let boardController;
@@ -343,7 +336,7 @@ function communes() { return runtime.rows ?? []; }
 function communeOption(row) { return `${row.name} · OFS ${row.id}`; }
 function renderNew() {
   state.mode = 'new';
-  root.innerHTML = header() + `<div class="chiffrage-panel"><h2>${t('chiffrage.new')}</h2>
+  root.innerHTML = quoteNavigation('list') + `<div class="chiffrage-panel"><h2>${t('chiffrage.new')}</h2>
     <form id="chiffrageChoose"><div class="chiffrage-commune-picker"><label for="chiffrageCommuneSearch">${t('chiffrage.selectCommune')}</label>
       <input id="chiffrageCommuneSearch" required class="chiffrage-search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="chiffrageCommuneOptions" aria-describedby="chiffrageCommuneMatches">
       <div id="chiffrageCommuneOptions" role="listbox" aria-label="${t('chiffrage.selectCommune')}" hidden></div>
@@ -935,14 +928,27 @@ function workspaceHero() {
     reference:state.draft.historical?'Reprise historique':displayReference(state.draft.reference),tariffs:state.draft.historical?'Documents et marges d’origine':tariffLabel(state.catalog),label:localLabel});
 }
 
+function quoteNavigation(active='list') {
+  const links=[['list','Chiffrages','Kalkulationen'],['manageCatalog','Catalogue','Katalog'],['openReference','Règles','Regeln'],['openComparison','Comparer','Vergleichen'],['archives','Archives','Archiv']];
+  return `<div class="pc-ui-navigation" data-chiffrage-section="${active}"><nav class="pc-ui-nav" aria-label="${localLabel('Navigation Chiffrage','Kalkulationsnavigation')}">${links.map(([action,fr,de])=>`<button type="button" data-action="${action}" ${active===action?'aria-current="page"':''}>${localLabel(fr,de)}</button>`).join('')}</nav><details class="chiffrage-workspace-menu" data-workspace-menu><summary>${uiIcon('user')}${localLabel('Compte','Konto')}</summary><div class="chiffrage-menu-panel"><button type="button" class="chiffrage-button" data-workspace-settings>${uiIcon('settings')}${localLabel('Paramètres','Einstellungen')}</button><button type="button" class="chiffrage-button" data-action="logout">${uiIcon('logout')}${t('chiffrage.logout')}</button></div></details></div>`;
+}
 function workspaceNavigation() {
   const views=[['communes','Communes','Gemeinden'],['map','Carte','Karte'],['stats','Stats','Statistik'],['news','Radar!','Radar!'],['stories','Histoires','Geschichten'],['roadmap','Roadmap','Roadmap']];
-  return `<div class="chiffrage-editor-toolbar"><button type="button" class="chiffrage-inline" data-action="list">← ${localLabel('Chiffrages','Kalkulationen')}</button><span>${localLabel('Espace de travail','Arbeitsbereich')} ${state.internal?`· ${localLabel('Tarifs','Tarife')}`:''}</span><details class="chiffrage-workspace-menu" data-workspace-menu><summary>${localLabel('Navigation','Navigation')}</summary><div class="chiffrage-menu-panel">${views.map(([id,fr,de])=>`<button type="button" class="chiffrage-button" data-workspace-view="${id}">${localLabel(fr,de)}</button>`).join('')}<button type="button" class="chiffrage-button" data-workspace-settings>${localLabel('Paramètres','Einstellungen')}</button><button type="button" class="chiffrage-button" data-action="openReference">${localLabel('Référentiel des règles','Regelreferenz')}</button><button type="button" class="chiffrage-button quiet" data-action="logout">${t('chiffrage.logout')}</button></div></details></div>`;
+  const listUrl=boardUrl(location.href);
+  const stageUrl=boardUrl(location.href,state.quoteStage);
+  const tabLabels={composer:localLabel('Projet','Projekt'),modules:localLabel('Modules','Module'),offer:localLabel('Offre','Angebot'),compare:localLabel('Comparaison','Vergleich'),rates:localLabel('Tarifs et marges','Tarife und Margen')};
+  const breadcrumb=uiBreadcrumb([
+    {label:localLabel('Chiffrages','Kalkulationen'),href:listUrl.href,action:'list'},
+    state.quoteArchived?{label:localLabel('Archives','Archiv'),action:'archives'}:{label:state.board.column_titles[state.quoteStage],href:stageUrl.href,action:'list',stage:state.quoteStage},
+    {label:state.draft.name,href:state.quote?quoteUrl(location.href,state.quote,'composer').href:null,tab:'composer',action:'projectBreadcrumb'},
+    {label:tabLabels[state.editorTab]??tabLabels.composer}
+  ],localLabel('Fil d’Ariane','Navigationspfad'));
+  return quoteNavigation(state.quoteArchived?'archives':'list')+`<div class="chiffrage-editor-toolbar">${breadcrumb}<details class="chiffrage-workspace-menu" data-workspace-menu><summary>${localLabel('Navigation','Navigation')}</summary><div class="chiffrage-menu-panel">${views.map(([id,fr,de])=>`<button type="button" class="chiffrage-button" data-workspace-view="${id}">${localLabel(fr,de)}</button>`).join('')}</div></details></div>`;
 }
 
 function workspaceActions() {
-  const primaryActions = state.quote ? `<button class="chiffrage-button" data-action="manageShares">${localLabel('Partager','Teilen')}</button><button class="chiffrage-button" data-action="export">${t('chiffrage.export')}</button>` : '';
-  return `<footer class="chiffrage-editor-footer"><div class="chiffrage-editor-save-state"><span class="chiffrage-save-indicator" data-dirty="${state.dirty}"></span><p class="chiffrage-status${state.error?' error':''}" role="status">${escape(state.error?state.message:state.dirty?localLabel('Modifié','Geändert'):state.message||localLabel(state.quote?'Enregistré':'Non enregistré',state.quote?'Gespeichert':'Nicht gespeichert'))}</p></div><div class="chiffrage-actions"><button type="button" class="chiffrage-button primary" data-action="save" ${quoteReadOnly()?'disabled':''}>${localLabel('Enregistrer','Speichern')}</button><div class="chiffrage-desktop-actions">${primaryActions}</div><details class="chiffrage-workspace-menu chiffrage-action-menu" data-workspace-menu><summary>${localLabel('Dossier','Dossier')}</summary><div class="chiffrage-menu-panel"><button class="chiffrage-button" data-action="openReference">${localLabel('Référentiel des règles','Regelreferenz')}</button>${state.quote?`<div class="chiffrage-mobile-actions">${primaryActions}</div><button class="chiffrage-button" data-action="duplicate">${t('chiffrage.duplicate')}</button><button class="chiffrage-button" data-action="revisions">${localLabel('Historique des versions','Versionsverlauf')}</button><button class="chiffrage-button chiffrage-danger" data-action="delete">${t('chiffrage.workspace.66e03d8bb9')}</button>`:''}<button class="chiffrage-button" data-editor-tab="compare">${localLabel('Comparer les projets','Projekte vergleichen')}</button><button class="chiffrage-button" data-action="${state.internal?'clientMode':'internalMode'}">${localLabel(state.internal?'Revenir au projet':'Tarifs et marges',state.internal?'Zum Projekt':'Tarife und Margen')}</button><button class="chiffrage-button quiet" data-action="logout">${t('chiffrage.logout')}</button></div></details></div></footer>`;
+  const primaryActions = state.quote ? `<button class="chiffrage-button" data-action="manageShares">${uiIcon('share')}${localLabel('Partager','Teilen')}</button><button class="chiffrage-button" data-action="export">${uiIcon('download')}${t('chiffrage.export')}</button>` : '';
+  return `<footer class="chiffrage-editor-footer"><div class="chiffrage-editor-save-state"><span class="chiffrage-save-indicator" data-dirty="${state.dirty}"></span><p class="chiffrage-status${state.error?' error':''}" role="status">${escape(state.error?state.message:state.dirty?localLabel('Modifié','Geändert'):state.message||localLabel(state.quote?'Enregistré':'Non enregistré',state.quote?'Gespeichert':'Nicht gespeichert'))}</p></div><div class="chiffrage-actions"><button type="button" class="chiffrage-button primary" data-action="save" ${quoteReadOnly()?'disabled':''}>${localLabel('Enregistrer','Speichern')}</button><div class="chiffrage-desktop-actions">${primaryActions}</div><details class="chiffrage-workspace-menu chiffrage-action-menu" data-workspace-menu><summary>${uiIcon('more')}${localLabel('Dossier','Dossier')}</summary><div class="chiffrage-menu-panel">${state.quote?`<div class="chiffrage-mobile-actions">${primaryActions}</div><button class="chiffrage-button" data-action="duplicate">${uiIcon('copy')}${t('chiffrage.duplicate')}</button><button class="chiffrage-button" data-action="revisions">${uiIcon('history')}${localLabel('Historique des versions','Versionsverlauf')}</button>`:''}<button class="chiffrage-button" data-editor-tab="compare">${uiIcon('chart')}${localLabel('Comparer les projets','Projekte vergleichen')}</button><button class="chiffrage-button" data-action="${state.internal?'clientMode':'internalMode'}">${uiIcon('settings')}${localLabel(state.internal?'Revenir au projet':'Tarifs et marges',state.internal?'Zum Projekt':'Tarife und Margen')}</button>${state.quote?`<div class="pc-ui-menu-divider"></div><button class="chiffrage-button chiffrage-danger" data-action="delete">${uiIcon('trash')}${t('chiffrage.workspace.66e03d8bb9')}</button>`:''}</div></details></div></footer>`;
 }
 
 function offerSection() {
@@ -1001,7 +1007,7 @@ function renderComparison() {
   const disclosureState=new Map([...root.querySelectorAll('details[data-disclosure-key]')].map(node=>[node.dataset.disclosureKey,node.open]));
   boardController?.destroy();
   state.mode='compare';
-  root.innerHTML=`<section class="comparison-page"><div class="chiffrage-secondary-heading"><button class="chiffrage-button" type="button" data-action="comparisonBack">${state.draft?localLabel('Retour au dossier','Zurück zum Dossier'):localLabel('Retour au Kanban','Zurück zum Kanban')}</button><button class="chiffrage-button" type="button" data-action="archives">${localLabel('Archives','Archiv')}</button></div>${comparisonSection()}</section>`;
+  root.innerHTML=quoteNavigation('openComparison')+`<section class="comparison-page"><div class="chiffrage-secondary-heading"><button class="pc-ui-back" type="button" data-action="comparisonBack">${state.draft?localLabel('Retour au dossier','Zurück zum Dossier'):localLabel('Retour aux chiffrages','Zurück zu den Kalkulationen')}</button><button class="chiffrage-button" type="button" data-action="archives">${localLabel('Archives','Archiv')}</button></div>${comparisonSection()}</section>`;
   for(const node of root.querySelectorAll('details[data-disclosure-key]'))if(disclosureState.has(node.dataset.disclosureKey))node.open=disclosureState.get(node.dataset.disclosureKey);
   filterComparisonCandidates();
 }
@@ -1034,7 +1040,7 @@ async function renderArchives(){
   boardController?.destroy();
   const rows=await api('list',undefined,{scope:'archived'});
   state.mode='archives';state.archives=rows;
-  root.innerHTML=`<section class="comparison-page"><div class="comparison-heading"><div><h2>${localLabel('Archives','Archiv')}</h2><p class="chiffrage-helper">${localLabel('Les dossiers sont conservés avec leurs offres et leurs liens.','Die Dossiers bleiben mit Angeboten und Links erhalten.')}</p></div><button class="chiffrage-button" type="button" data-action="list">${localLabel('Retour au Kanban','Zurück zum Kanban')}</button></div><p class="chiffrage-status" role="status"></p><div class="archive-filters"><label class="archive-search">${localLabel('Rechercher un dossier archivé','Archiviertes Dossier suchen')}<input type="search" data-archive-search></label><label>${localLabel('Motif','Grund')}<select data-archive-filter><option value="">${localLabel('Tous les motifs','Alle Gründe')}</option>${archiveReasonOptions('',localLabel)}</select></label></div><div class="archive-list">${rows.map(row=>`<article class="archive-row" data-archive-row data-archive-reason="${archiveReason(row)}"><div><h3>${escape(row.title)}</h3><p>${escape(row.commune_name)} · ${escape(state.board.column_titles[quoteStage(row)])} · ${number(row.population)} ${localLabel('habitants','Einwohner')}</p></div>${isHistorical(row)?`<p>Reprise historique · Flammes 🔥 · 🔒</p>`:`<label class="archive-reason-field">${localLabel('Motif de l’archive','Archivgrund')}<select data-archive-reason data-id="${escape(row.id)}">${archiveReasonOptions(archiveReason(row),localLabel)}</select></label>`}<div><button class="chiffrage-button" type="button" data-action="open" data-id="${escape(row.id)}">${localLabel('Ouvrir','Öffnen')}</button>${isHistorical(row)?'':`<button class="chiffrage-button" type="button" data-action="restoreArchive" data-id="${escape(row.id)}">${localLabel('Restaurer','Wiederherstellen')}</button>`}</div></article>`).join('')||`<p>${localLabel('Aucun dossier archivé.','Keine archivierten Dossiers.')}</p>`}</div></section>`;
+  root.innerHTML=quoteNavigation('archives')+`<section class="comparison-page"><div class="comparison-heading"><div><h2>${localLabel('Archives','Archiv')}</h2><p class="chiffrage-helper">${localLabel('Les dossiers sont conservés avec leurs offres et leurs liens.','Die Dossiers bleiben mit Angeboten und Links erhalten.')}</p></div><button class="pc-ui-back" type="button" data-action="list">${localLabel('Retour aux chiffrages','Zurück zu den Kalkulationen')}</button></div><p class="chiffrage-status" role="status"></p><div class="archive-filters"><label class="archive-search">${localLabel('Rechercher un dossier archivé','Archiviertes Dossier suchen')}<input type="search" data-archive-search></label><label>${localLabel('Motif','Grund')}<select data-archive-filter><option value="">${localLabel('Tous les motifs','Alle Gründe')}</option>${archiveReasonOptions('',localLabel)}</select></label></div><div class="archive-list">${rows.map(row=>`<article class="archive-row" data-archive-row data-archive-reason="${archiveReason(row)}"><div><h3>${escape(row.title)}</h3><p>${escape(row.commune_name)} · ${escape(state.board.column_titles[quoteStage(row)])} · ${number(row.population)} ${localLabel('habitants','Einwohner')}</p></div>${isHistorical(row)?`<p>Reprise historique · Flammes 🔥 · 🔒</p>`:`<label class="archive-reason-field">${localLabel('Motif de l’archive','Archivgrund')}<select data-archive-reason data-id="${escape(row.id)}">${archiveReasonOptions(archiveReason(row),localLabel)}</select></label>`}<div><button class="chiffrage-button" type="button" data-action="open" data-id="${escape(row.id)}">${localLabel('Ouvrir','Öffnen')}</button>${isHistorical(row)?'':`<button class="chiffrage-button" type="button" data-action="restoreArchive" data-id="${escape(row.id)}">${localLabel('Restaurer','Wiederherstellen')}</button>`}</div></article>`).join('')||`<p>${localLabel('Aucun dossier archivé.','Keine archivierten Dossiers.')}</p>`}</div></section>`;
 }
 
 function lineLabel(line) {
@@ -1293,7 +1299,7 @@ async function chooseErp(choice, render = true) {
 }
 
 async function load({restoreRoute=false}={}) {
-  if (state.loaded) { if(state.pendingCommune){await openPendingCommune();return;} const route=quoteRoute(location.href);if(route.id&&route.id!==state.quote)await open(route.id,{tab:route.tab});else if(route.id&&state.draft)await selectEditorTab(route.tab);else if(!route.id&&state.mode==='editor'){if(restoreRoute)renderList();else renderEditor();}return; }
+  if (state.loaded) { if(state.pendingCommune){await openPendingCommune();return;} const route=quoteRoute(location.href);if(route.id&&route.id!==state.quote)await open(route.id,{tab:route.tab});else if(route.id&&state.draft)await selectEditorTab(route.tab);else if(!route.id&&state.mode==='editor'){if(restoreRoute)renderList();else renderEditor();}else if(!route.id&&restoreRoute&&state.mode==='list')focusBoardStage(boardStageFromUrl(location.href));return; }
   if (state.loading) return state.loading;
   state.loading = (async () => {
     root.innerHTML = `<p>${t('chiffrage.loading')}</p>`;
@@ -1321,7 +1327,7 @@ async function load({restoreRoute=false}={}) {
   return state.loading;
 }
 
-async function open(id,{tab='composer'}={}) {
+async function open(id,{tab='composer',push=false}={}) {
   const row = await api('quote', undefined, { id });
   state.quote = row.id; state.revision = row.current_revision;
   state.title=row.title;state.savedTitle=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);state.quoteArchiveReason=archiveReason(row);
@@ -1330,7 +1336,7 @@ async function open(id,{tab='composer'}={}) {
   const stored = isHistorical(row)?{catalog:{items:[],parameters:{}}}:await api('catalog', undefined, { versions: JSON.stringify(state.versions) });
   state.catalog = stored.catalog;
   state.editorTab=tab;state.internal=tab==='rates';
-  history.replaceState(history.state,'',quoteAddress(id));
+  syncQuoteRoute(history,location.href,id,tab,{push});
   state.dirty = false;
   state.comparison=[];state.comparisonReference=null;state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
   if(tab==='compare'){await prepareComparison();seedComparisonFromDraft();}
@@ -1644,6 +1650,7 @@ root.addEventListener('click', async event => {
   }
   const tab = event.target.closest('[data-editor-tab]');
   if (tab && state.mode === 'editor') {
+    if(tab.tagName==='A'){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();}
     try{await selectEditorTab(tab.dataset.editorTab,{push:true});}catch(error){notice(()=>errorMessage(error),true);return;}
     const missing = tab.closest('.chiffrage-summary') ? root.querySelector('[data-tab-panel]:not([hidden]) [data-missing-days="true"]') : null;
     if (missing) { missing.scrollIntoView({ block: 'center', behavior: 'smooth' }); missing.focus({ preventScroll: true }); }
@@ -1846,7 +1853,14 @@ root.addEventListener('click', async event => {
   }
   if (action === 'clientMode') {state.internal=false;state.editorTab='composer';renderEditor();return;}
   if (action === 'new') { renderNew(); return; }
-  if (action === 'list') { if (state.dirty && !window.confirm(t('chiffrage.workspace.091d0faaf1'))) return; state.internal=false; renderList(); return; }
+  if (action === 'projectBreadcrumb') { await selectEditorTab('composer',{push:true}); return; }
+  if (action === 'list') {
+    if(button.tagName==='A'){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();}
+    if (state.dirty && !window.confirm(t('chiffrage.workspace.091d0faaf1'))) return;
+    const stage=button.dataset.targetStage==null?null:Number(button.dataset.targetStage),url=boardUrl(location.href,stage);
+    if(url.href!==location.href)history.pushState(history.state,'',url);
+    state.internal=false; renderList(); focusBoardStage(stage,{focus:true}); return;
+  }
   if (action === 'suggestVolumes') {
     state.dirty=true;
     state.draft.dimensions.meters = state.draft.dimensions.taxes = suggestedVolume(state.draft.dimensions.population);
@@ -1914,7 +1928,7 @@ root.addEventListener('click', async event => {
       state.catalog = null; state.ruleCatalog=null;state.ruleReturn=null;ruleOpenIds.clear(); state.quotes = []; state.draft = null; state.pendingCommune = null;
       state.message = ''; renderLogin(); return;
     }
-    if (action === 'open') { await open(button.dataset.id); return; }
+    if (action === 'open') { await open(button.dataset.id,{push:true}); return; }
     if (action === 'delete') {
       await api('delete', { id: state.quote, expected_revision: state.revision });
       state.quotes = await api('list');

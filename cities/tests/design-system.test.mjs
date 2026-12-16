@@ -52,5 +52,5 @@ test('primary actions share one skin gradient across editor and communal drawer'
     assert.match(skin, new RegExp('html\\[data-skin="' + skinName + '"\\][\\s\\S]*?--pc-primary-action:'));
   }
   assert.match(foundation, /\.save-button\{[^}]*background:var\(--pc-primary-action\)/);
-  assert.match(quote, /\.chiffrage-button\.primary\{[^}]*background:var\(--pc-primary-action\)/);
+  assert.match(shared, /\.chiffrage-button\.primary\{[^}]*background:var\(--pc-primary-action\)/);
 });

@@ -1400,3 +1400,11 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
 - Table append-only protégée et privée, lue uniquement après authentification éditeur et seulement pour une reprise historique. Aucun endpoint d’édition de preuve et aucun tarif client dans le dépôt.
 - Validation : 342 tests et build ; six largeurs (360/430/768/1366/1920/2560), détail des positions et comparateur. Test transactionnel des protections de preuve et du schéma, annulé sans données persistantes.
 - Empreintes des 15 dossiers et de leurs 77 révisions identiques avant/après ajout des preuves : montants PDF, coûts et marges historiques inchangés. CSS du chantier UX préservé. Fallback d’évolution #747, compteur dynamique maintenu.
+
+### UX 1.0 — lot de présentation et navigation (branche dédiée)
+
+- Base b07acbc : rapprochement de facturation 2026 inclus, sans modification des preuves historiques.
+- Socle opt-in `pc-ui-*` dans components.css ; alias du bouton existant, anciens cadres de toolbar retirés.
+- Navigation horizontale, Compte et Dossier séparés, fil d’Ariane contextuel et retour colonne ; chevrons et onglets harmonisés.
+- 346 tests réussis ; build Vite réussi. Aucun changement de moteur, serveur, données, migrations, PDF ou publication client.
+- Documentation : docs/prime-ui-design-system.md. Recette visuelle six largeurs et publication branche de test encore ouvertes ; aucun merge ni déploiement production.
