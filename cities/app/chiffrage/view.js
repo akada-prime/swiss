@@ -1,7 +1,8 @@
+import {isHistorical,historicalDocument} from './historical.js?v=20261216-history-r1';
 import {quoteRoute,quoteUrl,syncQuoteRoute} from './quote-route.js?v=20261215-quote-links-r1';
 import {applyErpReference,erpSelection} from './erp-reference.js?v=20261215-abacus-reference-r1';
 import {archiveReason,archiveLabel,archiveReasonOptions,archiveReasons} from './archive.js?v=20261215-feedback-r1';
-import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261215-feedback-r1';
+import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261216-history-r1';
 import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from '../offer/document.js?v=20261215-feedback-r1';
 import {offerFromDraft} from '../offer/projection.js?v=20261215-feedback-r1';
 import {populationForQuote,populationReferenceText} from '../core/population.js?v=20261204-population-r1';
@@ -51,7 +52,7 @@ const state = { authenticated: false, loaded: false, catalog: null, versions: {}
   quotes: [], quote: null, draft: null, revision: null, title:'',
   board:{version:1,column_titles:defaultColumns},quoteStage:0,saveNumber:0,mode:'list', message: '', error: false, loading: null,
   pendingCommune: null, internal: false, dirty: false,
-  editorTab: 'composer', session: sessionStorage.getItem(sessionKey), comparison: [], comparisonReference:null, comparisonCandidates:[], comparisonSearch:'', comparisonIncludeArchives:false, comparisonMetrics:[...defaultComparisonMetrics], comparisonUnit:'both', quoteArchived:false, quoteArchiveReason:null, map: null, mobileSummaryOpen: false };
+  editorTab: 'composer', session: sessionStorage.getItem(sessionKey), comparison: [], comparisonReference:null, comparisonCandidates:[], comparisonSearch:'', comparisonIncludeArchives:false, comparisonMetrics:[...defaultComparisonMetrics], comparisonUnit:'both', quoteArchived:false, quoteArchiveReason:null, historicalResult:null, map: null, mobileSummaryOpen: false };
 const money=value=>value==null?'—':`${number(Math.round(value),{minimumFractionDigits:0,maximumFractionDigits:0})} CHF`;
 const field = (key, value, label, { min = 0, step = 1 } = {}) =>
   `<label>${label}<input data-field="${key}" type="number" min="${min}" step="${step}" value="${escape(value ?? '')}"></label>`;
@@ -82,6 +83,7 @@ const tariffLabel = catalog => [...new Set((catalog?.items??[]).map(item=>item.c
 const errorMessage = error => {
   if(error.code==='investmentTargetInvalid'||error.message==='Invalid investment target'||error.message==='Investment target exceeds gross')return localLabel('La cible doit être comprise entre 0 et l’investissement brut.','Der Zielpreis muss zwischen 0 und der Bruttoinvestition liegen.');
   if(error.code==='investmentDiscountInvalid'||error.message==='Invalid investment discount')return localLabel('La remise doit être comprise entre 0 et l’investissement brut, au centime près.','Der Rabatt muss zwischen 0 und der Bruttoinvestition liegen, auf Rappen genau.');
+  if(error.code==='historicalLocked')return 'Reprise historique : chiffres verrouillés ; seul le nom est modifiable.';
   if(error.code==='quoteArchived')return localLabel('Dossier archivé. Restaure-le depuis Archives pour le modifier.','Dossier archiviert. Zum Bearbeiten im Archiv wiederherstellen.');
   if(error.code==='quoteFinalized')return localLabel('Chiffrage en lecture seule. Replace-le dans une autre colonne pour le modifier.','Schreibgeschützte Kalkulation. Zum Bearbeiten in eine andere Spalte verschieben.');
   if (error.code==='portalUsersRequired' || error.message==='Portal users required') return localLabel('Précise le nombre d’utilisateurs du portail.','Anzahl der Portalbenutzer ergänzen.');
@@ -205,7 +207,7 @@ async function renameQuote(){
     if(state.quote===id){state.title=saved.title;state.savedTitle=saved.title;
       const detail=root.querySelector('.chiffrage-rename'),summary=detail?.querySelector('summary');
       if(summary){summary.querySelector('span').textContent=saved.title;summary.setAttribute('aria-label',localLabel('Renommer','Umbenennen')+' '+saved.title);detail.querySelector('input').value=saved.title;detail.open=false;summary.focus();}
-      if(state.editorTab==='offer')root.querySelector('#chiffrageOffer').innerHTML=offerSection();
+      if(state.editorTab==='offer'&&!state.draft?.historical)root.querySelector('#chiffrageOffer').innerHTML=offerSection();
       notice(()=>localLabel('Nom enregistré.','Name gespeichert.'));
     }
   }catch(error){notice(()=>errorMessage(error),true);}
@@ -930,7 +932,7 @@ function workspaceHero() {
   return workspaceIdentity({name:state.draft.name,canton:state.draft.canton,bfs:state.draft.bfs_id,
     population:number(state.draft.dimensions.population),inhabitants:t('chiffrage.workspace.a46028df66'),
     title:state.title,revision:state.revision,saveNumber:state.saveNumber,locked:quoteReadOnly(),identity:territoryIdentity(),map:territoryMap(),
-    reference:displayReference(state.draft.reference),tariffs:tariffLabel(state.catalog),label:localLabel});
+    reference:state.draft.historical?'Reprise historique':displayReference(state.draft.reference),tariffs:state.draft.historical?'Documents et marges d’origine':tariffLabel(state.catalog),label:localLabel});
 }
 
 function workspaceNavigation() {
@@ -1021,8 +1023,8 @@ function filterArchiveRows(){
   root.querySelectorAll('[data-archive-row]').forEach(node=>node.hidden=(reason&&node.dataset.archiveReason!==reason)||!node.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));
 }
 function seedComparisonFromDraft(){
-  let result=null;try{result=calculateQuote(state.draft,state.catalog);}catch{}
-  const reference={id:state.quote??'current-draft',title:state.title,input:structuredClone(state.draft),result,catalog:state.catalog,versions:{...state.versions},revision:state.revision,live:true,isReference:true,dirty:state.dirty,archived:state.quoteArchived,archive_reason:state.quoteArchiveReason};
+  let result=state.draft?.historical?state.historicalResult:null;if(!state.draft?.historical)try{result=calculateQuote(state.draft,state.catalog);}catch{}
+  const reference={id:state.quote??'current-draft',title:state.title,input:structuredClone(state.draft),result,catalog:state.catalog,versions:{...state.versions},revision:state.revision,live:!state.draft?.historical,isReference:true,dirty:state.dirty,source_kind:state.draft?.historical?'historical':'native',archived:state.quoteArchived,archive_reason:state.quoteArchiveReason};
   state.comparisonReference=reference;
   state.comparison=[reference.id,...state.comparison.filter(id=>id!==reference.id)].slice(0,comparisonLimit);
   state.comparisonData=[reference,...(state.comparisonData??[]).filter(row=>row.id!==reference.id)];
@@ -1032,7 +1034,7 @@ async function renderArchives(){
   boardController?.destroy();
   const rows=await api('list',undefined,{scope:'archived'});
   state.mode='archives';state.archives=rows;
-  root.innerHTML=`<section class="comparison-page"><div class="comparison-heading"><div><h2>${localLabel('Archives','Archiv')}</h2><p class="chiffrage-helper">${localLabel('Les dossiers sont conservés avec leurs offres et leurs liens.','Die Dossiers bleiben mit Angeboten und Links erhalten.')}</p></div><button class="chiffrage-button" type="button" data-action="list">${localLabel('Retour au Kanban','Zurück zum Kanban')}</button></div><p class="chiffrage-status" role="status"></p><div class="archive-filters"><label class="archive-search">${localLabel('Rechercher un dossier archivé','Archiviertes Dossier suchen')}<input type="search" data-archive-search></label><label>${localLabel('Motif','Grund')}<select data-archive-filter><option value="">${localLabel('Tous les motifs','Alle Gründe')}</option>${archiveReasonOptions('',localLabel)}</select></label></div><div class="archive-list">${rows.map(row=>`<article class="archive-row" data-archive-row data-archive-reason="${archiveReason(row)}"><div><h3>${escape(row.title)}</h3><p>${escape(row.commune_name)} · ${escape(state.board.column_titles[quoteStage(row)])} · ${number(row.population)} ${localLabel('habitants','Einwohner')}</p></div><label class="archive-reason-field">${localLabel('Motif de l’archive','Archivgrund')}<select data-archive-reason data-id="${escape(row.id)}">${archiveReasonOptions(archiveReason(row),localLabel)}</select></label><div><button class="chiffrage-button" type="button" data-action="open" data-id="${escape(row.id)}">${localLabel('Ouvrir','Öffnen')}</button><button class="chiffrage-button" type="button" data-action="restoreArchive" data-id="${escape(row.id)}">${localLabel('Restaurer','Wiederherstellen')}</button></div></article>`).join('')||`<p>${localLabel('Aucun dossier archivé.','Keine archivierten Dossiers.')}</p>`}</div></section>`;
+  root.innerHTML=`<section class="comparison-page"><div class="comparison-heading"><div><h2>${localLabel('Archives','Archiv')}</h2><p class="chiffrage-helper">${localLabel('Les dossiers sont conservés avec leurs offres et leurs liens.','Die Dossiers bleiben mit Angeboten und Links erhalten.')}</p></div><button class="chiffrage-button" type="button" data-action="list">${localLabel('Retour au Kanban','Zurück zum Kanban')}</button></div><p class="chiffrage-status" role="status"></p><div class="archive-filters"><label class="archive-search">${localLabel('Rechercher un dossier archivé','Archiviertes Dossier suchen')}<input type="search" data-archive-search></label><label>${localLabel('Motif','Grund')}<select data-archive-filter><option value="">${localLabel('Tous les motifs','Alle Gründe')}</option>${archiveReasonOptions('',localLabel)}</select></label></div><div class="archive-list">${rows.map(row=>`<article class="archive-row" data-archive-row data-archive-reason="${archiveReason(row)}"><div><h3>${escape(row.title)}</h3><p>${escape(row.commune_name)} · ${escape(state.board.column_titles[quoteStage(row)])} · ${number(row.population)} ${localLabel('habitants','Einwohner')}</p></div>${isHistorical(row)?`<p>Reprise historique · Flammes 🔥 · 🔒</p>`:`<label class="archive-reason-field">${localLabel('Motif de l’archive','Archivgrund')}<select data-archive-reason data-id="${escape(row.id)}">${archiveReasonOptions(archiveReason(row),localLabel)}</select></label>`}<div><button class="chiffrage-button" type="button" data-action="open" data-id="${escape(row.id)}">${localLabel('Ouvrir','Öffnen')}</button>${isHistorical(row)?'':`<button class="chiffrage-button" type="button" data-action="restoreArchive" data-id="${escape(row.id)}">${localLabel('Restaurer','Wiederherstellen')}</button>`}</div></article>`).join('')||`<p>${localLabel('Aucun dossier archivé.','Keine archivierten Dossiers.')}</p>`}</div></section>`;
 }
 
 function lineLabel(line) {
@@ -1084,7 +1086,15 @@ function lineDetail() {
         ${line.overrides?.investment == null ? '' : ` · ${t('chiffrage.theoreticalPv')} ${money(line.calculated_investment)}`}</td>` : ''}</tr>`).join('')}</tbody></table></div></details>`;
 }
 
+function renderHistoricalEditor({resetScroll=false}={}) {
+  const scroll=window.scrollY;state.mode='editor';syncEditorAddress();boardController?.destroy();
+  const disclosures=new Map([...root.querySelectorAll('details')].filter(n=>n.querySelector('summary')).map(n=>[n.querySelector('summary').textContent,n.open]));
+  root.innerHTML=`<div class="chiffrage-editor">${workspaceNavigation()}<div class="chiffrage-actions"><button class="chiffrage-button" data-action="archives">Archives</button><button class="chiffrage-button" data-editor-tab="${state.editorTab==='compare'?'composer':'compare'}">${state.editorTab==='compare'?'Retour à la reprise':'Comparer les projets'}</button></div><div class="chiffrage-workspace">${workspaceHero()}<p class="chiffrage-status" role="status"></p>${state.editorTab==='compare'?`<div id="chiffrage-panel-compare" data-tab-panel="compare" tabindex="-1">${comparisonSection()}</div>`:historicalDocument(state.draft,{money:value=>value==null?'—':number(value,{maximumFractionDigits:2})+' CHF',number})}</div></div>`;
+  for(const node of root.querySelectorAll('details')){const key=node.querySelector('summary')?.textContent;if(disclosures.has(key))node.open=disclosures.get(key);}
+  if(state.editorTab==='compare')filterComparisonCandidates();restoreWorkspaceScroll(window,scroll,{opening:resetScroll});
+}
 function renderEditor({resetScroll=false}={}) {
+  if(state.draft?.historical){renderHistoricalEditor({resetScroll});return;}
   const mobilePanel = root.querySelector('details.chiffrage-mobile-summary');
   if (mobilePanel) state.mobileSummaryOpen = mobilePanel.open;
   const scroll = window.scrollY;
@@ -1315,7 +1325,8 @@ async function open(id,{tab='composer'}={}) {
   state.quote = row.id; state.revision = row.current_revision;
   state.title=row.title;state.savedTitle=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);state.quoteArchiveReason=archiveReason(row);
   state.draft = row.snapshot.input;state.draft.offer_date??=swissDate(row.created_at)||swissDate(); state.versions = row.snapshot.catalog_versions;
-  const stored = await api('catalog', undefined, { versions: JSON.stringify(state.versions) });
+  state.historicalResult=isHistorical(row)?row.snapshot.result:null;
+  const stored = isHistorical(row)?{catalog:{items:[],parameters:{}}}:await api('catalog', undefined, { versions: JSON.stringify(state.versions) });
   state.catalog = stored.catalog;
   state.editorTab=tab;state.internal=tab==='rates';
   history.replaceState(history.state,'',quoteAddress(id));
@@ -1528,6 +1539,7 @@ async function loadComparison() {
     const rows = await Promise.all(state.comparison.filter(id=>id!==reference?.id).map(id => api('quote', undefined, {id})));
     const data = await Promise.all(rows.map(async row => {
       const versions = row.snapshot.catalog_versions;
+      if(isHistorical(row))return {id:row.id,title:row.title,revision:row.current_revision,input:row.snapshot.input,result:row.snapshot.result,versions,source_kind:'historical',archived:true,archive_reason:'won'};
       const catalog = await api('catalog', undefined, { versions: JSON.stringify(versions) });
       const input = row.snapshot.input;
       let result = row.snapshot.result;

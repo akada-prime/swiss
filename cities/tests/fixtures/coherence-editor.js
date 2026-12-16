@@ -29,6 +29,11 @@ if(query.get('surface')==='client'){input.hosting.synergy=true;input.investmentT
 input.client_options=catalog.parameters.prime_options.slice(1).map(row=>({key:'prime/Options/'+row.item_code,label_fr:row.label_fr,label_de:row.label_de,days:row.days,benefit_fr:'',description_fr:''}));
 input.module_groups={'prime/Options/prime-demo':'Options interfaces','prime/Options/prime-option-0':'Options interfaces','prime/Options/prime-option-1':'Options ProConcept'};
 let saved={id:'synthetic',title:'Commune de démonstration — Variante de recette',commune_name:input.name,bfs_id:5744,population:1200,canton:'VD',current_revision:1,workflow_stage:0,save_number:0,snapshot:{revision:1,input,catalog_versions:{commercial:'synthetic'},result:calculateQuote(input,catalog)}};
+if(query.get('surface')==='history'){
+ saved={...saved,source_kind:'historical',historical_key:'synthetic-won',archived:true,archive_reason:'won',workflow_stage:2};
+ input.historical={schema_version:1,scope:'ERP de démonstration · options hors périmètre',official:{investment:123456,annual:23456,tco:null,basis:'Totaux officiels synthétiques.'},metrics:{population:1200,licensedPopulation:1500,meters:500,employees:20,effort:{days:23.5,amount:100000}},metric_labels:{population:'Habitants',effort:'Toutes prestations'},margin_evidence:[{cell:'Calcul!M5',value:.25,formula:'=1/4'}],modules:[{source:'Calcul!25',label:'Module de démonstration',days:1,annual_pa:500,annual_pv:800}],discrepancies:['Total PDF conservé malgré un écart de calcul.'],sources:[{name:'offre-historique.pdf',library_id:'libfile_synthetic',role:'PDF officiel'}]};
+ saved.snapshot={...saved.snapshot,catalog_versions:{},result:{source:'historical_pdf',summary:{investment:123456,annual:23456},lines:[]}};
+}
 if(query.get('locked')==='client')saved.workflow_stage=2;
 if(query.get('locked')==='archive'){saved.archived=true;saved.archive_reason='won';}
 window.SUPABASE_URL='https://synthetic.invalid';

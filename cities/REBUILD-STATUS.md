@@ -1377,3 +1377,13 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
   Recalcul indépendant des deux snapshots réels et adaptation de la référence
   aux dimensions du dossier cible vérifiés hors dépôt, sans écriture client.
 - Cache 20261215-abacus-reference-r1 ; compteur dynamique, fallback 742.
+
+
+### Reprises historiques gagnées · 16 décembre 2026
+
+- Origine `historical`, résultat commercial gagné et archivage : lecture isolée des catalogues et du moteur de calcul.
+- Sources privées PDF/Excel référencées dans les snapshots, montants PDF conservés même incohérents ; coûts, formules et marges historiques restent propres à chaque source. Aucun chiffre client dans le dépôt public.
+- Vue dédiée : totaux officiels, rapprochement, volumes/jours Excel, PA/PV, sources. Comparateur existant sur sélection explicite, valeurs inconnues laissées inconnues et périmètre visible. Un paiement de première année n’est pas assimilé à un investissement unique.
+- Double protection : contrôles serveur et triggers Postgres (métadonnées financières, révisions, suppression, restauration). Seuls titre et date technique de renommage peuvent changer. Le garde des dossiers finalisés autorise aussi le titre, conformément au contrat du renommage indépendant.
+- Recette : suite Node, build Vite, reprise synthétique aux six largeurs, comparaison préremplie et renommage. Test transactionnel Postgres : neuf mutations refusées, titre accepté, transaction annulée sans donnée de test persistante.
+- Livraison additive : aucune modification CSS, aucun recalcul des dossiers natifs ; chantier UX indépendant préservé. Pied de page dynamique maintenu, fallback de livraison #745.
