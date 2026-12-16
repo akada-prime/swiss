@@ -47,11 +47,11 @@ test('shared Prime controls and quote typography do not require cascade override
   const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /!important/);
   assert.match(css, /\.chiffrage-work-tabs button\[aria-current=page\]\s*\{[^}]*box-shadow:none/);
-  assert.match(css, /\.chiffrage-button\.quiet\{background:var\(--skin-control\);border-color:var\(--skin-border-soft\)/);
+  assert.match(readFileSync(new URL('../app/styles/components.css', import.meta.url), 'utf8'), /\.chiffrage-button\.quiet\{background:var\(--skin-control\);border-color:var\(--skin-border-soft\)/);
   assert.match(css, /chiffrage-mobile-summary-figures :is\(strong,\.prime-investment-equation\)\s*\{[^}]*font-size:30px/);
   assert.match(skin, /html\[data-skin="helvetia"\][\s\S]*?--pc-field-bg:#eaf0f5;--pc-field-border:#8193a3/);
   assert.doesNotMatch(view, /class="chiffrage-saved-formula"/);
-  assert.match(index, /main\.css\?v=20261215-feedback-r1/);
+  assert.match(index, /main\.css\?v=20261216-ux-r1/);
 });
 
 
@@ -67,5 +67,5 @@ test('Chiffrage shares the same large two-line hero as the other Prime Communes 
   assert.doesNotMatch(viewCss, /\.workspace:has\(#chiffrageView:not\(\[hidden\]\)\)\)/);
   assert.doesNotMatch(viewCss, /\.chiffrage-view \.(?:chiffrage-intro|view-intro-copy)\{/);
   assert.doesNotMatch(css, /\.chiffrage-view \.view-intro-copy \.eyebrow\{display:none/);
-  assert.match(main, /chiffrage\.css\?v=20261119-roadmap-share-r1/);
+  assert.match(main, /chiffrage\.css\?v=20261216-ux-r1/);
 });

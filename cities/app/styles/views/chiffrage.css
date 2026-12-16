@@ -1,19 +1,10 @@
 /* Stable configuration workspace; prices share one deterministic engine. */
 .chiffrage-view{width:100%;min-width:0;padding:0 0 90px;--quote-space-1:4px;--quote-space-2:8px;--quote-space-3:12px;--quote-space-4:16px;--quote-space-6:24px;--quote-space-8:32px;--quote-space-12:48px;--quote-section-padding:24px;color:var(--skin-text);font-variant-numeric:tabular-nums}
-.chiffrage-view:has(.chiffrage-layout) .chiffrage-intro{display:none}
+.chiffrage-view:has(:is(.chiffrage-editor,#chiffrageChoose,.prime-catalog-board,.pc-ui-navigation:not([data-chiffrage-section="list"]))) .chiffrage-intro{display:none}
 #chiffrageRoot,.chiffrage-fields,#chiffrageDetail{min-width:0}
-.chiffrage-header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:8px}
-.chiffrage-header h2{font-size:clamp(30px,3.1vw,46px);letter-spacing:-.035em;margin:3px 0 8px;font-weight:650}
 .chiffrage-kicker{margin:0 0 10px;color:var(--skin-muted);font-size:14px;line-height:1.5;font-weight:600;letter-spacing:0;text-transform:none}
 .chiffrage-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .chiffrage-view button{cursor:pointer}
-.chiffrage-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 15px;border:1px solid var(--skin-border);border-radius:8px;color:var(--skin-text);background:var(--skin-control);font-size:14px;font-weight:550;line-height:1.35;transition:background .16s,border-color .16s,transform .16s}
-.chiffrage-button:hover{background:var(--skin-hover);border-color:var(--skin-muted)}
-.chiffrage-button.primary{color:#fff;border-color:transparent;background:var(--pc-primary-action);box-shadow:var(--quote-button-shadow)}
-.chiffrage-button.primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
-.chiffrage-button.quiet{background:var(--skin-control);border-color:var(--skin-border-soft);color:var(--skin-secondary)}
-.chiffrage-button.chiffrage-danger{color:var(--quote-danger)}
-.chiffrage-button:disabled{cursor:not-allowed;opacity:.5;transform:none}
 .chiffrage-inline{padding:4px 0;min-height:32px;border:0;background:transparent;color:var(--skin-accent-text);font-size:13px;text-decoration:underline;text-underline-offset:4px}
 .chiffrage-view :is(button,input,select,summary):focus-visible{outline:2px solid var(--skin-focus);outline-offset:3px}
 .chiffrage-panel{max-width:680px;padding:28px;border:1px solid var(--skin-border);border-radius:14px;background:var(--quote-surface);margin:20px 0}
@@ -244,11 +235,6 @@
 .chiffrage-price-feedback:empty{display:none}}
 @media(max-width:600px){
 .chiffrage-inline{min-height:40px}
-.chiffrage-header{flex-direction:column;align-items:stretch;gap:12px}
-.chiffrage-header h2{font-size:clamp(30px,8vw,37px)}
-.chiffrage-header>.chiffrage-actions{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.chiffrage-header>.chiffrage-actions .quiet{font-size:12px;padding:6px 8px}
-.chiffrage-header>.chiffrage-actions .primary{grid-column:1/-1;grid-row:1;min-height:44px}
 
 .chiffrage-section h2,.chiffrage-commune h3{font-size:22px}
 .chiffrage-volumes{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -536,8 +522,6 @@
 .rules-heading h2{overflow-wrap:anywhere}}
 
 /* Compact saved offers: two primary amounts, a secondary five-year total. */
-.chiffrage-list-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 12px}
-.chiffrage-list-toolbar .chiffrage-button{width:100%;min-height:44px;padding:10px 8px}
 .chiffrage-list-archives{font-size:13px;margin:0}
 .chiffrage-list{margin-top:14px;align-items:start}
 .chiffrage-list-item>[data-action="open"]{padding:16px}
@@ -558,11 +542,9 @@
 .chiffrage-share-link .chiffrage-share-actions{display:flex;flex-wrap:wrap;gap:8px}
 .chiffrage-share-link .chiffrage-share-actions>*{display:flex;align-items:center;justify-content:center;padding:8px;min-height:44px;text-align:center;font-size:14px;text-decoration:none}
 .chiffrage-share-link [role="status"]:empty{display:none}
-@media(max-width:600px){
-.chiffrage-list-toolbar{grid-template-columns:1fr 1fr}}
 
 /* Saved-offer hierarchy: one grid for amounts, one disclosure for client sharing. */
-.chiffrage-list-title{font-size:clamp(26px,3vw,36px);letter-spacing:-.03em;margin:0 0 14px}
+.chiffrage-list-title{font-size:clamp(26px,3vw,36px);letter-spacing:-.03em;margin:0}
 .chiffrage-saved-tco{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:baseline}
 .chiffrage-saved-tco b{justify-self:start}
 .chiffrage-list-item>[data-action="open"]>small{padding-left:36px}
