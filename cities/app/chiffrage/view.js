@@ -1,8 +1,8 @@
-import {isHistorical,historicalDocument} from './historical.js?v=20261216-history-r1';
+import {isHistorical,historicalDocument} from './historical.js?v=20261216-billing-r1';
 import {quoteRoute,quoteUrl,syncQuoteRoute} from './quote-route.js?v=20261215-quote-links-r1';
 import {applyErpReference,erpSelection} from './erp-reference.js?v=20261215-abacus-reference-r1';
 import {archiveReason,archiveLabel,archiveReasonOptions,archiveReasons} from './archive.js?v=20261215-feedback-r1';
-import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261216-history-r1';
+import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261216-billing-r1';
 import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from '../offer/document.js?v=20261215-feedback-r1';
 import {offerFromDraft} from '../offer/projection.js?v=20261215-feedback-r1';
 import {populationForQuote,populationReferenceText} from '../core/population.js?v=20261204-population-r1';
@@ -52,7 +52,7 @@ const state = { authenticated: false, loaded: false, catalog: null, versions: {}
   quotes: [], quote: null, draft: null, revision: null, title:'',
   board:{version:1,column_titles:defaultColumns},quoteStage:0,saveNumber:0,mode:'list', message: '', error: false, loading: null,
   pendingCommune: null, internal: false, dirty: false,
-  editorTab: 'composer', session: sessionStorage.getItem(sessionKey), comparison: [], comparisonReference:null, comparisonCandidates:[], comparisonSearch:'', comparisonIncludeArchives:false, comparisonMetrics:[...defaultComparisonMetrics], comparisonUnit:'both', quoteArchived:false, quoteArchiveReason:null, historicalResult:null, map: null, mobileSummaryOpen: false };
+  editorTab: 'composer', session: sessionStorage.getItem(sessionKey), comparison: [], comparisonReference:null, comparisonCandidates:[], comparisonSearch:'', comparisonIncludeArchives:false, comparisonMetrics:[...defaultComparisonMetrics], comparisonUnit:'both', quoteArchived:false, quoteArchiveReason:null, historicalResult:null,historicalEvidence:[], map: null, mobileSummaryOpen: false };
 const money=value=>value==null?'—':`${number(Math.round(value),{minimumFractionDigits:0,maximumFractionDigits:0})} CHF`;
 const field = (key, value, label, { min = 0, step = 1 } = {}) =>
   `<label>${label}<input data-field="${key}" type="number" min="${min}" step="${step}" value="${escape(value ?? '')}"></label>`;
@@ -1024,7 +1024,7 @@ function filterArchiveRows(){
 }
 function seedComparisonFromDraft(){
   let result=state.draft?.historical?state.historicalResult:null;if(!state.draft?.historical)try{result=calculateQuote(state.draft,state.catalog);}catch{}
-  const reference={id:state.quote??'current-draft',title:state.title,input:structuredClone(state.draft),result,catalog:state.catalog,versions:{...state.versions},revision:state.revision,live:!state.draft?.historical,isReference:true,dirty:state.dirty,source_kind:state.draft?.historical?'historical':'native',archived:state.quoteArchived,archive_reason:state.quoteArchiveReason};
+  const reference={id:state.quote??'current-draft',title:state.title,input:structuredClone(state.draft),result,catalog:state.catalog,versions:{...state.versions},revision:state.revision,live:!state.draft?.historical,isReference:true,dirty:state.dirty,source_kind:state.draft?.historical?'historical':'native',historical_evidence:state.historicalEvidence,archived:state.quoteArchived,archive_reason:state.quoteArchiveReason};
   state.comparisonReference=reference;
   state.comparison=[reference.id,...state.comparison.filter(id=>id!==reference.id)].slice(0,comparisonLimit);
   state.comparisonData=[reference,...(state.comparisonData??[]).filter(row=>row.id!==reference.id)];
@@ -1089,7 +1089,7 @@ function lineDetail() {
 function renderHistoricalEditor({resetScroll=false}={}) {
   const scroll=window.scrollY;state.mode='editor';syncEditorAddress();boardController?.destroy();
   const disclosures=new Map([...root.querySelectorAll('details')].filter(n=>n.querySelector('summary')).map(n=>[n.querySelector('summary').textContent,n.open]));
-  root.innerHTML=`<div class="chiffrage-editor">${workspaceNavigation()}<div class="chiffrage-actions"><button class="chiffrage-button" data-action="archives">Archives</button><button class="chiffrage-button" data-editor-tab="${state.editorTab==='compare'?'composer':'compare'}">${state.editorTab==='compare'?'Retour à la reprise':'Comparer les projets'}</button></div><div class="chiffrage-workspace">${workspaceHero()}<p class="chiffrage-status" role="status"></p>${state.editorTab==='compare'?`<div id="chiffrage-panel-compare" data-tab-panel="compare" tabindex="-1">${comparisonSection()}</div>`:historicalDocument(state.draft,{money:value=>value==null?'—':number(value,{maximumFractionDigits:2})+' CHF',number})}</div></div>`;
+  root.innerHTML=`<div class="chiffrage-editor">${workspaceNavigation()}<div class="chiffrage-actions"><button class="chiffrage-button" data-action="archives">Archives</button><button class="chiffrage-button" data-editor-tab="${state.editorTab==='compare'?'composer':'compare'}">${state.editorTab==='compare'?'Retour à la reprise':'Comparer les projets'}</button></div><div class="chiffrage-workspace">${workspaceHero()}<p class="chiffrage-status" role="status"></p>${state.editorTab==='compare'?`<div id="chiffrage-panel-compare" data-tab-panel="compare" tabindex="-1">${comparisonSection()}</div>`:historicalDocument(state.draft,{money:value=>value==null?'—':number(value,{maximumFractionDigits:2})+' CHF',number,evidence:state.historicalEvidence})}</div></div>`;
   for(const node of root.querySelectorAll('details')){const key=node.querySelector('summary')?.textContent;if(disclosures.has(key))node.open=disclosures.get(key);}
   if(state.editorTab==='compare')filterComparisonCandidates();restoreWorkspaceScroll(window,scroll,{opening:resetScroll});
   if(!state.map)void loadTerritory();void loadCoat(state.draft);
@@ -1326,7 +1326,7 @@ async function open(id,{tab='composer'}={}) {
   state.quote = row.id; state.revision = row.current_revision;
   state.title=row.title;state.savedTitle=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);state.quoteArchiveReason=archiveReason(row);
   state.draft = row.snapshot.input;state.draft.offer_date??=swissDate(row.created_at)||swissDate(); state.versions = row.snapshot.catalog_versions;
-  state.historicalResult=isHistorical(row)?row.snapshot.result:null;
+  state.historicalResult=isHistorical(row)?row.snapshot.result:null;state.historicalEvidence=row.historical_evidence??[];
   const stored = isHistorical(row)?{catalog:{items:[],parameters:{}}}:await api('catalog', undefined, { versions: JSON.stringify(state.versions) });
   state.catalog = stored.catalog;
   state.editorTab=tab;state.internal=tab==='rates';
@@ -1540,7 +1540,7 @@ async function loadComparison() {
     const rows = await Promise.all(state.comparison.filter(id=>id!==reference?.id).map(id => api('quote', undefined, {id})));
     const data = await Promise.all(rows.map(async row => {
       const versions = row.snapshot.catalog_versions;
-      if(isHistorical(row))return {id:row.id,title:row.title,revision:row.current_revision,input:row.snapshot.input,result:row.snapshot.result,versions,source_kind:'historical',archived:true,archive_reason:'won'};
+      if(isHistorical(row))return {id:row.id,title:row.title,revision:row.current_revision,input:row.snapshot.input,result:row.snapshot.result,versions,source_kind:'historical',historical_evidence:row.historical_evidence??[],archived:true,archive_reason:'won'};
       const catalog = await api('catalog', undefined, { versions: JSON.stringify(versions) });
       const input = row.snapshot.input;
       let result = row.snapshot.result;

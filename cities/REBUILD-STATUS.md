@@ -1390,3 +1390,13 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
 
 - Import exécuté et relu : huit dossiers gagnés historiques, une révision chacun ; empreinte des sept dossiers natifs et de leurs 69 révisions inchangée. Contrôles Supabase avant/après : mêmes classes de constats, aucun nouveau constat de sécurité/performance/santé.
 - Entrée JavaScript renouvelée pour charger la nouvelle lecture historique après rafraîchissement ; identité communale historique utilise le même chargement de carte/blason que les dossiers natifs. Fallback de livraison #746.
+
+
+### Rapprochement de la facturation 2026 · 16 décembre 2026
+
+- Preuves ultérieures privées, ajoutées sans modifier les offres historiques : 213 positions réparties sur six communes, absence explicitée sur deux autres, confirmation de sélection LCM conservée séparément sans inventer de facture.
+- Lecture détaillée des codes, contrats, libellés, deux colonnes de prix et coordonnées de source. Références répétées conservées ; aucun rapprochement communal par sous-chaîne, aucune assimilation de l’absence à zéro.
+- « Prix période initiale » conservé tel que fourni pour 2026 ; prorata non vérifié. Aucun recalcul d’un tarif annualisé à partir du début de contrat. Le comparateur conserve le budget PDF et ajoute un indicateur source 2026 distinct.
+- Table append-only protégée et privée, lue uniquement après authentification éditeur et seulement pour une reprise historique. Aucun endpoint d’édition de preuve et aucun tarif client dans le dépôt.
+- Validation : 342 tests et build ; six largeurs (360/430/768/1366/1920/2560), détail des positions et comparateur. Test transactionnel des protections de preuve et du schéma, annulé sans données persistantes.
+- Empreintes des 15 dossiers et de leurs 77 révisions identiques avant/après ajout des preuves : montants PDF, coûts et marges historiques inchangés. CSS du chantier UX préservé. Fallback d’évolution #747, compteur dynamique maintenu.
