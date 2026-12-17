@@ -1,3 +1,5 @@
+import {quoteGuidance,reviewGuidance,keptGuidanceFields} from './guidance-data.js?v=20261217-guidance-r1';
+import {guidancePanel} from './guidance.js?v=20261217-guidance-r1';
 import {uiIcon,uiBreadcrumb} from '../core/ui.js?v=20261216-ux-r1';
 import {isHistorical,historicalDocument} from './historical.js?v=20261216-billing-r1';
 import {quoteRoute,quoteUrl,syncQuoteRoute,boardUrl,boardStageFromUrl} from './quote-route.js?v=20261216-ux-r1';
@@ -9,7 +11,7 @@ import {offerFromDraft} from '../offer/projection.js?v=20261215-feedback-r1';
 import {populationForQuote,populationReferenceText} from '../core/population.js?v=20261204-population-r1';
 import {cleanInnosolvCatalog} from './module-labels.js?v=20261119-dossier-date-r2';
 import {swissDate,validOfferDate} from '../offer/document-data.js?v=20261119-dossier-date-r2';
-import {dossierEditor,bindDossier} from './dossier-editor.js?v=20261119-dossier-date-r2';
+import {dossierEditor,bindDossier} from './dossier-editor.js?v=20261217-guidance-r1';
 import {primeBoard} from './prime-board.js?v=20261216-ux-r1';
 import { moduleGroup, groupModuleRows, primeModuleOrder } from './module-groups.js?v=20261118-prime-shared-r3';
 import {setSoftwareDisposition} from './software-selection.js?v=20261118-prime-shared-r3';
@@ -31,7 +33,7 @@ import { investmentEquation, offerIdentity, offerMap, offerScope, offerServices,
 import { t, number } from '../core/i18n.js?v=20261216-ux-r2';
 import { subscribePreferences } from '../core/preferences.js?v=20261216-ux-r2';
 import { calculateQuote, calculateLcm, calculateOracle, calculateSql, licensedPopulation, suggestedSqlUsers } from './calculate.js?v=20261116-software-target-r4';
-import { energyCodes, isEnergyModule, suggestedVolume, suggestedEmployees, updatePopulation, hostingIncluded, setEnergy } from './configuration.js';
+import { energyCodes, isEnergyModule, suggestedVolume, suggestedEmployees, updatePopulation, hostingIncluded, setEnergy } from './configuration.js?v=20261217-guidance-r1';
 import { referenceProfiles, serviceDays, applyReference, applyHosting, retainRemoved, moduleId, serviceApplies, defaultModule } from './standards.js?v=20261112-coherence-r1';
 import { calculationError } from './errors.js?v=20261116-software-target-r4';
 import { communeCoat } from './coats.js?v=20261119-dossier-date-r2';
@@ -346,12 +348,32 @@ function renderNew() {
   bindCommunePicker(root.querySelector('.chiffrage-commune-picker'), communes(), {option:communeOption,label:localLabel});
 }
 
+function guidanceItems(){
+ if(!state.draft||state.draft.historical)return [];
+ const ref=communes().find(row=>Number(row.id)===Number(state.draft.bfs_id))?.populationReference??null;
+ let sqlSuggestion=null,publisherRows=[];
+ try{if(state.draft.products.includes('innosolv'))sqlSuggestion=suggestedSqlUsers(state.draft.dimensions.population,state.catalog.parameters.sql.suggestion);}catch{}
+ try{publisherRows=publisherBillingRows(calculateQuote(state.draft,state.catalog).lines);}catch{}
+ const hostingRows=(state.draft.primeLines??[]).filter(row=>row.category==='hosting');
+ const reminders=hostingIncluded(state.draft)&&hostingRows.length&&hostingRows.every(row=>row.investment_pv!=null&&(state.draft.hosting?.synergy||row.annual_pv!=null))?[{id:'hosting-prices',group:'hosting',title:localLabel('Hébergement','Hosting'),text:t('chiffrage.hostingPrefilled'),context:{synergy:Boolean(state.draft.hosting?.synergy),rows:hostingRows.map(row=>({code:row.item_code,investment:row.investment_pv,annual:row.annual_pv}))}}]:[];
+ return quoteGuidance(state.draft,{populationReference:ref,licensedPopulation,sqlSuggestion,publisherRows,reminders,label:localLabel,number});
+}
+function advice(group){return guidancePanel(state.draft,guidanceItems(),group,{label:localLabel,locked:quoteReadOnly()});}
+function refreshGuidance(){
+ const items=guidanceItems();
+ for(const node of root.querySelectorAll('[data-guidance-group]')){
+  const group=node.dataset.guidanceGroup,open=[...node.querySelectorAll('details[open]')].map(n=>n.dataset.disclosureKey);
+  const replacement=document.createElement('div');replacement.innerHTML=guidancePanel(state.draft,items,group,{label:localLabel,locked:quoteReadOnly()});
+  const next=replacement.firstElementChild;if(!next)continue;
+  for(const detail of next.querySelectorAll('details'))if(open.includes(detail.dataset.disclosureKey))detail.open=true;
+  // A blur/change after input must not replace the button receiving the click.
+  if(node.innerHTML===next.innerHTML&&node.hidden===next.hidden)continue;
+  node.replaceWith(next);
+ }
+}
 function populationContext() {
-  const row=communes().find(row=>Number(row.id)===Number(state.draft.bfs_id));
-  const ref=row?.populationReference;
-  if(!ref)return `<p class="chiffrage-warning">${localLabel('Population officielle indisponible : vérifiez les habitants retenus avant de finaliser.','Offizielle Bevölkerung nicht verfügbar: Einwohnerzahl vor Abschluss prüfen.')}</p>`;
-  const differs=state.draft.dimensions.population!==ref.value;
-  return `<p class="chiffrage-helper">${escape(populationReferenceText(ref,document.documentElement.lang))}</p>${differs?`<p class="chiffrage-warning">${localLabel('Population retenue dans ce dossier','In diesem Dossier verwendete Bevölkerung')} : ${number(state.draft.dimensions.population)} · ${localLabel('référence officielle actuelle','aktuelle offizielle Referenz')} : ${number(ref.value)}. ${localLabel('Vérifiez cet écart avant de finaliser ; le dossier conserve ses valeurs enregistrées.','Abweichung vor Abschluss prüfen; gespeicherte Werte bleiben erhalten.')}</p>`:''}`;
+ const ref=communes().find(row=>Number(row.id)===Number(state.draft.bfs_id))?.populationReference;
+ return `${ref?`<p class="chiffrage-helper">${escape(populationReferenceText(ref,document.documentElement.lang))}</p>`:''}${advice('dimensions')}${advice('checks')}`;
 }
 
 async function firstDraft(row) {
@@ -599,8 +621,8 @@ function technicalSection() {
     state.catalog.parameters.sql.suggestion);
     if(hasSql)sqlPrice=calculateSql({population:state.draft.dimensions.population,...state.draft.sql},state.catalog.parameters.sql).amount.effective_value;
   } catch { /* Missing private rule. */ }
-  return `<details class="chiffrage-section"><summary>${t('chiffrage.technical')}</summary>
-    ${hasSql ? `<p>${t('chiffrage.sqlSuggested', { count: suggestion ?? '—' })}</p>
+  return `<details class="chiffrage-section" data-disclosure-key="technical"><summary>${t('chiffrage.technical')}</summary>
+    ${hasSql ? `${advice('technical')}
       <p class="chiffrage-warning" data-sql-warning ${state.draft.dimensions.population >= state.catalog.parameters.sql.core_from_population && state.catalog.parameters.sql.price_per_core == null && sqlPrice == null ? '' : 'hidden'}>${t('chiffrage.sqlCoreUnconfirmed')}</p>
       <div class="chiffrage-grid">${field('sql.cores', state.draft.sql.cores ?? state.catalog.parameters.sql.default_cores, t('chiffrage.sqlCores'))}
       ${field('sql.override', sqlPrice, localLabel('SQL · investissement CHF HT','SQL · Investition CHF exkl. MWST'))}
@@ -694,8 +716,8 @@ function hostingSection(scope = 'composer') {
       ${[true,false].map(value => `<label class="chiffrage-choice"><input type="radio" name="chiffrage-hosting-${scope}" data-hosting="${value}" ${included === value ? 'checked' : ''}>${t(value ? 'chiffrage.yes' : 'chiffrage.no')}</label>`).join('')}
     </fieldset><p class="chiffrage-helper">${t(included ? 'chiffrage.hostingIncluded' : 'chiffrage.hostingExcluded')}</p>
     ${included && scopeChanged ? `<p class="chiffrage-warning">${t('chiffrage.hostingScopeChanged')}</p><button class="chiffrage-button" data-action="confirmHosting">${t('chiffrage.confirmHosting')}</button>` : ''}
-    ${included ? `<label class="chiffrage-choice"><input type="checkbox" data-field="hosting.synergy" ${state.draft.hosting?.synergy?'checked':''}>${localLabel("Synergie · 12'000 CHF HT / an","Synergie · 12'000 CHF exkl. MWST / Jahr")}</label><dl class="chiffrage-hosting-preview"><div><dt>${localLabel('Investissement','Investition')}</dt><dd>${money(amounts?.investment)}</dd></div><div><dt>${localLabel('Annuel dès N+1','Jährlich ab Jahr 2')}</dt><dd>${money(amounts?.annual)}</dd></div></dl><details class="chiffrage-subdetail" ${complete ? '' : 'open'}><summary>${t('chiffrage.hostingAmounts')}</summary>
-    <p class="chiffrage-helper">${t(complete ? 'chiffrage.hostingPrefilled' : 'chiffrage.hostingEstimate')}</p>
+    ${included ? `<label class="chiffrage-choice"><input type="checkbox" data-field="hosting.synergy" ${state.draft.hosting?.synergy?'checked':''}>${localLabel("Synergie · 12'000 CHF HT / an","Synergie · 12'000 CHF exkl. MWST / Jahr")}</label><dl class="chiffrage-hosting-preview"><div><dt>${localLabel('Investissement','Investition')}</dt><dd>${money(amounts?.investment)}</dd></div><div><dt>${localLabel('Annuel dès N+1','Jährlich ab Jahr 2')}</dt><dd>${money(amounts?.annual)}</dd></div></dl><details class="chiffrage-subdetail" data-disclosure-key="hosting-amounts-${scope}" ${complete ? '' : 'open'}><summary>${t('chiffrage.hostingAmounts')}</summary>
+    ${complete?advice('hosting'):`<p class="chiffrage-helper">${t('chiffrage.hostingEstimate')}</p>`}
     ${!rows.length ? `<div class="chiffrage-actions"><button type="button" class="chiffrage-button" data-action="addHosting">${t('chiffrage.addHosting')}</button></div>` : ''}
     ${rows.map(line => `<div class="chiffrage-line chiffrage-hosting-line"><div class="chiffrage-hosting-row-actions"><button type="button" class="chiffrage-button" data-action="addHosting">${t('chiffrage.addHosting')}</button><button type="button" class="chiffrage-button chiffrage-danger" data-action="removeLine" data-kind="primeLines" data-index="${line.index}">${t('chiffrage.removeLine')}</button></div>
       ${textField(`primeLines.${line.index}.label`, line.label, t('chiffrage.lineLabel'))}
@@ -795,9 +817,7 @@ function composerSection() {
     <div class="chiffrage-grid chiffrage-volumes">${field('dimensions.population', state.draft.dimensions.population, t('chiffrage.population'))}${field('dimensions.meters', state.draft.dimensions.meters, t('chiffrage.meters'))}${field('dimensions.taxes', state.draft.dimensions.taxes, t('chiffrage.taxes'))}${field('dimensions.licensedPopulation', state.draft.dimensions.licensedPopulation ?? state.draft.dimensions.population, t('chiffrage.licensedPopulation'))}${field('sql.users', state.draft.sql.users ?? sqlUsers,t('chiffrage.sqlUsers'))}${field('dimensions.employees',state.draft.dimensions.employees,t('chiffrage.employees'))}${products.includes('abacus')?field('dimensions.portalUsers',portalUsers(state.draft.dimensions),localLabel('Utilisateurs du portail Abacus','Benutzer Abacus-Portal')):''}${products.includes('pce')?field('oracle.full',state.draft.oracle.full,t('chiffrage.oracleFull'))+field('oracle.light',state.draft.oracle.light,t('chiffrage.oracleLight')):''}</div>
 
     ${populationContext()}
-    ${products.includes('abacus')?`<p class="chiffrage-helper">${localLabel('Portail : moitié des collaborateurs proposée, arrondie au supérieur ; volume modifiable.','Portal: vorgeschlagen ist die halbe Mitarbeiterzahl, aufgerundet; Anzahl anpassbar.')}</p>`:''}
-    <p class="chiffrage-helper">${localLabel('Collaborateurs estimés ; utilisateurs SQL et ERP à vérifier avec le client.','Mitarbeitende geschätzt; SQL- und ERP-Nutzer mit der Gemeinde prüfen.')}</p>
-    <p class="chiffrage-helper" data-volume-suggestion>${t('chiffrage.volumeSuggested', { count: number(suggestedVolume(state.draft.dimensions.population)) })} <button type="button" class="chiffrage-inline" data-action="suggestVolumes">${t('chiffrage.useSuggestion')}</button></p>
+
     </section>
     ${discountSection()}
     <section class="chiffrage-section chiffrage-solutions"><h2>${localLabel('Logiciels retenus','Gewählte Software')}</h2>
@@ -1119,7 +1139,7 @@ function renderEditor({resetScroll=false}={}) {
   root.innerHTML = `<div class="chiffrage-editor">${workspaceNavigation()}${workspaceActions()}<div class="chiffrage-workspace"><div id="chiffrageContext">${workspaceHero()}</div><div id="chiffrageMobileSummary">${mobileSummary()}</div>${workflow}${workspaceTabs(tabs,state.editorTab,t('chiffrage.workspace.dd4e272518'))}<div data-completion-container>${completionPanel()}</div>${legacy?`<details class="chiffrage-standard-notice" data-disclosure-key="legacy"><summary>${localLabel('Ancien standard · tarifs d’origine conservés','Älterer Standard · ursprüngliche Tarife erhalten')}</summary><p>${localLabel('Cette variante conserve ses tarifs. Tu peux créer une variante avec les références actuelles et tes valeurs saisies.','Diese Variante behält ihre Tarife. Eine neue Variante kann die aktuellen Referenzen mit deinen Eingaben verwenden.')}</p><button class="chiffrage-button" data-action="upgrade">${localLabel('Créer la variante actuelle','Aktuelle Variante erstellen')} →</button></details>`:''}<div class="chiffrage-layout${state.editorTab==='offer'||state.editorTab==='compare'?' chiffrage-layout-wide':''}">
     <div class="chiffrage-fields"><div class="chiffrage-tab-panel" id="chiffrage-panel-composer" tabindex="-1" data-tab-panel="composer" ${state.editorTab==='composer'?'':'hidden'}>${composerSection()}</div>
     <div class="chiffrage-tab-panel" id="chiffrage-panel-modules" tabindex="-1" data-tab-panel="modules" ${state.editorTab==='modules'?'':'hidden'}>${productSection()}</div>
-    <div class="chiffrage-tab-panel" id="chiffrage-panel-offer" tabindex="-1" data-tab-panel="offer" ${state.editorTab==='offer'?'':'hidden'}><details class="chiffrage-offer-tools" data-disclosure-key="client-comment"><summary>${localLabel(state.draft.client_comment?'Commentaire pour le client':'Ajouter un commentaire pour le client',state.draft.client_comment?'Kommentar für den Kunden':'Kommentar für den Kunden hinzufügen')}</summary><label class="chiffrage-client-comment-editor">${localLabel('Commentaire visible dans l’offre, le lien client et les PDF','Kommentar im Angebot, Kundenlink und in den PDFs')}<textarea data-client-offer-comment rows="5" maxlength="8000" ${quoteReadOnly()?'disabled':''}>${escape(state.draft.client_comment??'')}</textarea><small>${localLabel('Les notes internes restent privées. Pour partager une modification, enregistre puis publie une nouvelle version.','Interne Notizen bleiben privat. Änderungen speichern und eine neue Version veröffentlichen.')}</small></label></details><details class="chiffrage-offer-tools" data-disclosure-key="offer-tools"><summary>${localLabel('Préparer les options','Optionen vorbereiten')} · ${state.draft.client_options?.length??0}</summary><div id="chiffrageOptionEditor">${offerOptionsEditor(state.draft,state.catalog,localLabel,money)}</div></details><div id="chiffrageOffer">${offerSection()}</div><details class="chiffrage-offer-tools" data-disclosure-key="offer-detail"><summary>${localLabel('Détail interne du chiffrage','Interne Kalkulationsdetails')}</summary><div id="chiffrageDetail">${lineDetail()}</div></details></div>
+    <div class="chiffrage-tab-panel" id="chiffrage-panel-offer" tabindex="-1" data-tab-panel="offer" ${state.editorTab==='offer'?'':'hidden'}><details class="chiffrage-offer-tools" data-disclosure-key="client-comment"><summary>${localLabel(state.draft.client_comment?'Commentaire pour le client':'Ajouter un commentaire pour le client',state.draft.client_comment?'Kommentar für den Kunden':'Kommentar für den Kunden hinzufügen')}</summary><label class="chiffrage-client-comment-editor">${localLabel('Commentaire visible dans l’offre, le lien client et les PDF','Kommentar im Angebot, Kundenlink und in den PDFs')}<textarea data-client-offer-comment rows="5" maxlength="8000" ${quoteReadOnly()?'disabled':''}>${escape(state.draft.client_comment??'')}</textarea><small>${localLabel('Les notes internes restent privées. Pour partager une modification, enregistre puis publie une nouvelle version.','Interne Notizen bleiben privat. Änderungen speichern und eine neue Version veröffentlichen.')}</small></label></details><details class="chiffrage-offer-tools" data-disclosure-key="offer-tools"><summary>${localLabel('Préparer les options','Optionen vorbereiten')} · ${state.draft.client_options?.length??0}</summary><div id="chiffrageOptionEditor">${offerOptionsEditor(state.draft,state.catalog,localLabel,money)}</div></details>${advice('offer')}<div id="chiffrageOffer">${offerSection()}</div><details class="chiffrage-offer-tools" data-disclosure-key="offer-detail"><summary>${localLabel('Détail interne du chiffrage','Interne Kalkulationsdetails')}</summary><div id="chiffrageDetail">${lineDetail()}</div></details></div>
     <div class="chiffrage-tab-panel" id="chiffrage-panel-compare" tabindex="-1" data-tab-panel="compare" ${state.editorTab==='compare'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button></div>${comparisonSection()}</div>
     ${state.internal ? `<div class="chiffrage-tab-panel" id="chiffrage-panel-rates" tabindex="-1" data-tab-panel="rates" ${state.editorTab==='rates'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button><h2>${localLabel('Tarifs et marges','Tarife und Margen')}</h2><p>${localLabel('Ajustements propres à ce chiffrage ; ses références tarifaires restent versionnées.','Anpassungen für diese Kalkulation; ihre Tarifreferenzen bleiben versioniert.')}</p></div><div class="chiffrage-workspace-tools">${catalogButton()}</div>${internalMargins()}${rateInventory()}${state.quote ? `<div class="chiffrage-section"><button class="chiffrage-button" data-action="exportInternal">${t('chiffrage.exportInternal')}</button></div>` : ''}</div>`:''}
     </div><div id="chiffrageSummary">${financialPanel}</div></div></div></div>`;
@@ -1132,6 +1152,7 @@ function renderEditor({resetScroll=false}={}) {
   void loadCoat(state.draft);
 }
 function refreshFinancials() {
+  refreshGuidance();
   let discountAmounts;try{discountAmounts=calculateQuote(state.draft,state.catalog).summary;}catch{}
   if(discountAmounts){for(const key of ['investmentTarget','investmentDiscount']){const node=root.querySelector(`[data-field="${key}"]`);if(node&&node!==document.activeElement)node.value=key==='investmentTarget'?(state.draft.investmentTarget??discountAmounts.investment):discountAmounts.investment_discount;}const mode=root.querySelector('[data-discount-mode]');if(mode)mode.textContent=state.draft.investmentTarget!=null?localLabel('Cible fixe · la remise suit le périmètre.','Festes Ziel · Rabatt folgt dem Umfang.'):localLabel('Remise fixe · le net suit le périmètre.','Fester Rabatt · Netto folgt dem Umfang.');}
   const incompleteItems=currentCompletion();
@@ -1228,14 +1249,11 @@ function setValue(path, raw, isCheckbox = false) {
   if (parts.length === 2) {
     state.draft[parts[0]] ??= {};
     if (path === 'dimensions.population') {
-      updatePopulation(state.draft.dimensions, raw === '' ? 0 : Number(raw), licensedPopulation);
+      updatePopulation(state.draft.dimensions, raw === '' ? 0 : Number(raw), licensedPopulation,{keep:keptGuidanceFields(state.draft)});
       for (const key of ['licensedPopulation', 'meters', 'taxes', 'employees']) {
         const input = root.querySelector(`[data-field="dimensions.${key}"]`);
         if (input) input.value = state.draft.dimensions[key] ?? '';
       }
-      const suggestion = root.querySelector('[data-volume-suggestion]');
-      if (suggestion) suggestion.firstChild.textContent = t('chiffrage.volumeSuggested', {
-        count: number(suggestedVolume(state.draft.dimensions.population)) });
       if (state.draft.sql.users == null) for (const input of root.querySelectorAll('[data-field="sql.users"]'))
         input.value=suggestedSqlUsers(state.draft.dimensions.population,state.catalog.parameters.sql.suggestion);
       const lcm=calculateLcm(state.draft.dimensions.population,state.catalog.parameters.lcm,state.draft.lcm);
@@ -1657,6 +1675,17 @@ root.addEventListener('click', async event => {
     else focusWorkspacePanel(root,state.editorTab);
     return;
   }
+  const guidanceButton=event.target.closest('[data-guidance-id]');
+  if(guidanceButton){
+   if(quoteReadOnly()||!state.draft)return;
+   const item=guidanceItems().find(item=>item.id===guidanceButton.dataset.guidanceId);if(!item)return;
+   const decision=guidanceButton.dataset.guidanceDecision;
+   if(reviewGuidance(state.draft,item,decision,{roundPopulation:licensedPopulation})){
+    state.dirty=true;renderEditor();notice(()=>t('chiffrage.completion.unsaved'));
+    const next=root.querySelector(`[data-guidance-group="${item.group}"]`);next?.setAttribute('tabindex','-1');next?.focus({preventScroll:true});
+   }
+   return;
+  }
   const button = event.target.closest('[data-action],[data-compare-remove]');
   if (!button) return;
   const action=button.dataset.action;
@@ -1863,7 +1892,7 @@ root.addEventListener('click', async event => {
   }
   if (action === 'suggestVolumes') {
     state.dirty=true;
-    state.draft.dimensions.meters = state.draft.dimensions.taxes = suggestedVolume(state.draft.dimensions.population);
+    for(const item of guidanceItems().filter(row=>['meters','taxes'].includes(row.id)))reviewGuidance(state.draft,item,'applied',{roundPopulation:licensedPopulation});
     renderEditor(); return;
   }
   if(action==='addPrimeOption'||action==='addReferenceLine'){

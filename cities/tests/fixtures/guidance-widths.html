@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Recette des conseils — six largeurs</title>
+<style>body{margin:12px;background:#20252c;color:white;font:16px system-ui}label{display:inline-flex;gap:8px;margin:0 16px 12px 0}select{font:inherit}iframe{display:block;border:0;height:1100px;background:#141414}</style>
+<label>Largeur du chiffrage<select id="width"><option>320</option><option>375</option><option>768</option><option>1024</option><option selected>1280</option><option>1440</option></select></label>
+<label>Langue<select id="language"><option value="fr">Français</option><option value="de">Deutsch</option></select></label>
+<label>Thème<select id="skin"><option value="prime-darkweb">Prime Dark</option><option value="helvetia">Helvetia</option></select></label>
+<label>État<select id="locked"><option value="">Modifiable</option><option value="client">Client verrouillé</option><option value="archive">Archive verrouillée</option></select></label>
+<iframe title="Chiffrage synthétique" width="1280"></iframe>
+<script>
+const frame=document.querySelector('iframe');
+document.querySelector('#width').addEventListener('change',event=>frame.width=event.target.value);
+const load=()=>{const params=new URLSearchParams({view:'chiffrage',quote:'synthetic',guidance:'1',lang:document.querySelector('#language').value,skin:document.querySelector('#skin').value,locked:document.querySelector('#locked').value});frame.src='./coherence-editor.html?'+params;};
+for(const key of ['language','skin','locked'])document.getElementById(key).addEventListener('change',load);
+load();
+</script></html>

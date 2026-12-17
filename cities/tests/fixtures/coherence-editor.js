@@ -35,10 +35,11 @@ if(query.get('surface')==='history'){
  saved.snapshot={...saved.snapshot,catalog_versions:{},result:{source:'historical_pdf',summary:{investment:123456,annual:23456},lines:[]}};
 }
 if(query.get('surface')==='history')saved.historical_evidence=[{id:'synthetic-billing',kind:'billing_export',observed_at:'2026-12-16T00:00:00Z',content:{schema_version:1,year:2026,match_status:'present',source:{name:'export-synthetique.txt'},amount_basis_note:'Prorata non vérifié. Montants source uniquement.',contracts:['CM-SYNTHETIC'],positions:[{record_number:2,line_start:2,line_end:2,contract:'CM-SYNTHETIC',status:'Actif',vendor:'LCM',label:'Life Cycle Management',secondary_reference:'SUP-LCM Platinum',main_reference:'SYNTHETIC-LCM',contract_start:'01.07.2026',period_price:20000,sale_price:null,plan:'platinum'}],summary:{period_value_total:20000,missing_amounts:0,by_vendor:[{vendor:'LCM',count:1,total:20000}]},notes:['Référence répétée : ne pas dédupliquer sans vérifier le mandat.'],innosolv_comparison:[]}}];
+if(query.get('guidance')==='1')input.dimensions.population=961;
 if(query.get('locked')==='client')saved.workflow_stage=2;
 if(query.get('locked')==='archive'){saved.archived=true;saved.archive_reason='won';}
 window.SUPABASE_URL='https://synthetic.invalid';
-window.PrimeCommunesRuntime={escapeHtml:value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),rows:[{id:5744,name:input.name,canton:'VD'}]};
+window.PrimeCommunesRuntime={escapeHtml:value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),rows:[{id:5744,name:input.name,canton:'VD',...(query.get('guidance')==='1'?{populationReference:{value:953,source:'OFS / STATPOP',year:2025,referenceDate:'2025-12-31'}}:{})}]};
 window.openDrawer=()=>{};
 const originalFetch=window.fetch.bind(window);
 window.fetch=async(url,options={})=>{

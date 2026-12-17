@@ -1,5 +1,26 @@
 # État de reprise — Prime Communes 2.0
 
+> **Suggestions suivies par chiffrage · 17.12.2026.** Population officielle,
+> compteurs et taxes séparés, volumes licences/collaborateurs/portail/SQL :
+> appliquer ou conserver la valeur. Rappels de vérification client, facturation
+> éditeur, récurrence et hébergement : « C’est noté ». Les décisions sont privées,
+> enregistrées dans le brouillon et réversibles depuis « Conseils traités » / Revoir.
+> Une nouvelle valeur, référence ou règle réouvre le conseil ; les quantités
+> explicitement conservées restent protégées lors des changements de population.
+> Aucun changement de tarif, de schéma ni de données existantes. Prix manquants et
+> validations bloquantes restent obligatoires ; archives et historiques verrouillés.
+> Validation : 357 tests et build réussis. Recette navigateur sur données
+> synthétiques : appliquer la population 961 → 953, conserver puis revoir,
+> marquer un rappel lu et enregistrer ; compteurs conservés à 500 lorsque la
+> population passe à 4’501 (taxes automatiques à 2’000), puis suggestion appliquée.
+> Six viewports réels en iframe 320 / 375 / 768 / 1024 / 1280 / 1440 px : aucun
+> débordement des conseils ni défilement horizontal du document, FR sombre et DE
+> clair. Actions désactivées pour les dossiers clients finalisés et archivés.
+> Clic immédiatement après saisie validé dans l’éditeur direct ; le pilote de
+> clic en iframe rencontre une limite de défilement, contournée par le contrôle
+> direct. Échappement, confidentialité et sauvegarde authentifiée couverts par tests.
+
+
 > **Liens d’onglets et renommage indépendant · 15.12.2026.** Projet, Modules et
 > Offre ont une adresse canonique ; chargement direct, actualisation et
 > Retour/Suivant restaurent l’onglet. Navigation interne sans remplacement du
