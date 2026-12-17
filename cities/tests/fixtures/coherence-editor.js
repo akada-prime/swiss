@@ -36,6 +36,15 @@ if(query.get('surface')==='history'){
 }
 if(query.get('surface')==='history')saved.historical_evidence=[{id:'synthetic-billing',kind:'billing_export',observed_at:'2026-12-16T00:00:00Z',content:{schema_version:1,year:2026,match_status:'present',source:{name:'export-synthetique.txt'},amount_basis_note:'Prorata non vérifié. Montants source uniquement.',contracts:['CM-SYNTHETIC'],positions:[{record_number:2,line_start:2,line_end:2,contract:'CM-SYNTHETIC',status:'Actif',vendor:'LCM',label:'Life Cycle Management',secondary_reference:'SUP-LCM Platinum',main_reference:'SYNTHETIC-LCM',contract_start:'01.07.2026',period_price:20000,sale_price:null,plan:'platinum'}],summary:{period_value_total:20000,missing_amounts:0,by_vendor:[{vendor:'LCM',count:1,total:20000}]},notes:['Référence répétée : ne pas dédupliquer sans vérifier le mandat.'],innosolv_comparison:[]}}];
 if(query.get('guidance')==='1')input.dimensions.population=961;
+const reuseSources=[];
+if(query.get('reuse')==='1'){
+ input.services.push({family:'prestations',item_code:'technique',label:'Technique',days:2},{family:'prestations',item_code:'installation',label:'Technique (Hergé)',days:1});
+ saved.snapshot.result=calculateQuote(input,catalog);
+ const a=structuredClone(saved);a.id='reuse-a';a.title='Commune des Pins — variante récente';a.commune_name='Commune des Pins';a.population=2100;a.updated_at='2026-12-16T15:00:00Z';a.snapshot.input.name=a.commune_name;a.snapshot.input.dimensions.population=2100;a.snapshot.input.dimensions.licensedPopulation=2500;a.snapshot.input.services.find(x=>x.item_code==='reprise').days=8;a.snapshot.input.services.find(x=>x.item_code==='formation').days=6;a.snapshot.result=calculateQuote(a.snapshot.input,catalog);
+ const b=structuredClone(a);b.id='reuse-b';b.title='Commune des Lacs — projet gagné';b.commune_name='Commune des Lacs';b.archived=true;b.archive_reason='won';b.updated_at='2026-12-15T15:00:00Z';b.snapshot.input.modules.push({vendor:'innosolv',product:'Gemeinde',item_code:'104'});b.snapshot.input.moduleServices.push({family:'prestations_module',item_code:'innosolv/Gemeinde/104',days:4});b.snapshot.result=calculateQuote(b.snapshot.input,catalog);
+ const h={id:'reuse-history',title:'Commune des Monts — historique',commune_name:'Commune des Monts',population:900,archived:true,archive_reason:'won',source_kind:'historical',current_revision:1,updated_at:'2026-12-14T15:00:00Z',snapshot:{input:{historical:{schema_version:1,scope:'innosolv',modules:[{tool:'innosolv',code:'old',label:'Article ancien à identifier',days:2,annual_pv:100}],metrics:{'service:migration':{days:4,amount:7000}}}}}};
+ reuseSources.push(a,b,h);
+}
 if(query.get('locked')==='client')saved.workflow_stage=2;
 if(query.get('locked')==='archive'){saved.archived=true;saved.archive_reason='won';}
 window.SUPABASE_URL='https://synthetic.invalid';
@@ -55,8 +64,8 @@ window.fetch=async(url,options={})=>{
   else if(action==='saveModuleCatalog'){const body=JSON.parse(options.body);catalog.parameters.prime_options=body.prime_options;catalog.parameters.module_contents=body.module_contents;data={version:'synthetic-2',catalog,parents:[],module_contents:body.module_contents,prime_options:body.prime_options};}
   else if(action==='savePrimeLayout'){const body=JSON.parse(options.body);catalog.parameters.prime_layout={...body.layout,revision:crypto.randomUUID()};data={version:'synthetic',catalog,parents:[],module_contents:[],prime_options:catalog.parameters.prime_options};}
   else if(action==='renameQuote'){const body=JSON.parse(options.body);if(body.expected_title!==saved.title||body.expected_revision!==saved.current_revision)return new Response(JSON.stringify({error:'Revision conflict'}),{status:409});saved.title=body.title.trim();data={id:saved.id,title:saved.title,current_revision:saved.current_revision};}
-  else if(action==='list')data=[saved];
-  else if(action==='quote')data=structuredClone(saved);
+  else if(action==='list')data=u.searchParams.get('scope')==='all'?[saved,...reuseSources]:[saved];
+  else if(action==='quote')data=structuredClone(reuseSources.find(row=>row.id===u.searchParams.get('id'))??saved);
   else if(action==='board')data={version:saved.workflow_version??1,column_titles:columnTitles,quotes:[saved]};
   else if(action==='moveQuote'){const body=JSON.parse(options.body);saved.workflow_stage=body.stage;saved.workflow_version=(saved.workflow_version??1)+1;data={version:saved.workflow_version,column_titles:columnTitles};}
   else if(action==='renameColumn'){const body=JSON.parse(options.body);columnTitles[body.column]=body.title;saved.workflow_version=(saved.workflow_version??1)+1;data={version:saved.workflow_version,column_titles:columnTitles};}
