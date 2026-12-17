@@ -355,7 +355,7 @@ function guidanceItems(){
  try{if(state.draft.products.includes('innosolv'))sqlSuggestion=suggestedSqlUsers(state.draft.dimensions.population,state.catalog.parameters.sql.suggestion);}catch{}
  try{publisherRows=publisherBillingRows(calculateQuote(state.draft,state.catalog).lines);}catch{}
  const hostingRows=(state.draft.primeLines??[]).filter(row=>row.category==='hosting');
- const reminders=hostingIncluded(state.draft)&&hostingRows.length&&hostingRows.every(row=>row.investment_pv!=null&&row.annual_pv!=null)?[{id:'hosting-prices',group:'hosting',title:localLabel('Hébergement','Hosting'),text:t('chiffrage.hostingPrefilled'),context:hostingRows.map(row=>({code:row.item_code,investment:row.investment_pv,annual:row.annual_pv}))}]:[];
+ const reminders=hostingIncluded(state.draft)&&hostingRows.length&&hostingRows.every(row=>row.investment_pv!=null&&(state.draft.hosting?.synergy||row.annual_pv!=null))?[{id:'hosting-prices',group:'hosting',title:localLabel('Hébergement','Hosting'),text:t('chiffrage.hostingPrefilled'),context:{synergy:Boolean(state.draft.hosting?.synergy),rows:hostingRows.map(row=>({code:row.item_code,investment:row.investment_pv,annual:row.annual_pv}))}}]:[];
  return quoteGuidance(state.draft,{populationReference:ref,licensedPopulation,sqlSuggestion,publisherRows,reminders,label:localLabel,number});
 }
 function advice(group){return guidancePanel(state.draft,guidanceItems(),group,{label:localLabel,locked:quoteReadOnly()});}
