@@ -364,8 +364,11 @@ function refreshGuidance(){
  for(const node of root.querySelectorAll('[data-guidance-group]')){
   const group=node.dataset.guidanceGroup,open=[...node.querySelectorAll('details[open]')].map(n=>n.dataset.disclosureKey);
   const replacement=document.createElement('div');replacement.innerHTML=guidancePanel(state.draft,items,group,{label:localLabel,locked:quoteReadOnly()});
-  const next=replacement.firstElementChild;if(!next)continue;node.replaceWith(next);
+  const next=replacement.firstElementChild;if(!next)continue;
   for(const detail of next.querySelectorAll('details'))if(open.includes(detail.dataset.disclosureKey))detail.open=true;
+  // A blur/change after input must not replace the button receiving the click.
+  if(node.innerHTML===next.innerHTML&&node.hidden===next.hidden)continue;
+  node.replaceWith(next);
  }
 }
 function populationContext() {

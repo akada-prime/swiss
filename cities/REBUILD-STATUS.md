@@ -9,9 +9,16 @@
 > explicitement conservées restent protégées lors des changements de population.
 > Aucun changement de tarif, de schéma ni de données existantes. Prix manquants et
 > validations bloquantes restent obligatoires ; archives et historiques verrouillés.
-> Validation : 357 tests et build réussis. Contrôle navigateur/six largeurs non
-> réalisable dans cette session : outil navigateur indisponible. Contrôles de
-> rendu, échappement, lecture seule et projection client couverts automatiquement.
+> Validation : 357 tests et build réussis. Recette navigateur sur données
+> synthétiques : appliquer la population 961 → 953, conserver puis revoir,
+> marquer un rappel lu et enregistrer ; compteurs conservés à 500 lorsque la
+> population passe à 4’501 (taxes automatiques à 2’000), puis suggestion appliquée.
+> Six viewports réels en iframe 320 / 375 / 768 / 1024 / 1280 / 1440 px : aucun
+> débordement des conseils ni défilement horizontal du document, FR sombre et DE
+> clair. Actions désactivées pour les dossiers clients finalisés et archivés.
+> Clic immédiatement après saisie validé dans l’éditeur direct ; le pilote de
+> clic en iframe rencontre une limite de défilement, contournée par le contrôle
+> direct. Échappement, confidentialité et sauvegarde authentifiée couverts par tests.
 
 
 > **Liens d’onglets et renommage indépendant · 15.12.2026.** Projet, Modules et
