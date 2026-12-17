@@ -1,5 +1,35 @@
 # État de reprise — Prime Communes 2.0
 
+> **Piocher dans un chiffrage · 17.12.2026.** Le sélecteur de références de
+> prestations est remplacé par une bibliothèque des chiffrages enregistrés,
+> avec recherche, récents, favoris locaux et projets gagnés. Sélection de blocs
+> indépendants : prestations Prime, innosolv, ProConcept, Abacus, licences Prime,
+> partenaires, LCM et hébergement. Plusieurs dossiers sources peuvent composer
+> une seule reprise. Aperçu investissement/annuel avant application, remplacement
+> ou ajout des éléments manquants ; montants source uniquement sur choix explicite.
+> Les dimensions, contacts, remise et identité du dossier cible restent conservés.
+> Les prix fixes sans tarif cible demandent un choix explicite ; correspondances
+> historiques ambiguës et doublons bloquent la reprise du bloc. Les historiques
+> restent immuables : détails Excel identifiés et totaux officiels PDF conservés.
+> Origine/révision des blocs enregistrée en privé ; annulation de la dernière
+> reprise disponible dans la session. Le comparateur ouvert depuis un dossier
+> préremplit le projet courant et propose de piocher dans les autres projets.
+>
+> **Technique (Hergé).** La saisie générique Technique est regroupée avec
+> installation/Hergé à l’ouverture : jours et montants sont additionnés, avec
+> conservation des dérogations et contrôle des totaux, coûts connus et GP.
+> Les portées incompatibles et données inconnues empêchent une fusion automatique.
+> Aucun changement de tarif, de schéma ou d’authentification ; aucun historique
+> ou lien publié réécrit. La normalisation du brouillon est persistée au prochain
+> enregistrement explicite. Aucun déploiement Edge requis (API existante).
+>
+> Validation : 373 tests et build réussis. Recette synthétique navigateur :
+> composition à deux sources, annulation, correspondance historique, sauvegarde,
+> accès depuis le comparateur, FR sombre / DE clair, blocage client/archive.
+> Six viewports réels 360 / 430 / 768 / 1366 / 1920 / 2560 px : contrôles contenus
+> dans la fenêtre et absence de débordement horizontal ; application sur Natel.
+
+
 > **Suggestions suivies par chiffrage · 17.12.2026.** Population officielle,
 > compteurs et taxes séparés, volumes licences/collaborateurs/portail/SQL :
 > appliquer ou conserver la valeur. Rappels de vérification client, facturation

@@ -1,3 +1,5 @@
+import {openReuseEditor} from './reuse-editor.js?v=20261217-reuse-r1';
+import {consolidateTechnique} from './reuse.js?v=20261217-reuse-r1';
 import {quoteGuidance,reviewGuidance,keptGuidanceFields} from './guidance-data.js?v=20261217-guidance-r1';
 import {guidancePanel} from './guidance.js?v=20261217-guidance-r1';
 import {uiIcon,uiBreadcrumb} from '../core/ui.js?v=20261216-ux-r1';
@@ -5,7 +7,7 @@ import {isHistorical,historicalDocument} from './historical.js?v=20261216-billin
 import {quoteRoute,quoteUrl,syncQuoteRoute,boardUrl,boardStageFromUrl} from './quote-route.js?v=20261216-ux-r1';
 import {applyErpReference,erpSelection} from './erp-reference.js?v=20261215-abacus-reference-r1';
 import {archiveReason,archiveLabel,archiveReasonOptions,archiveReasons} from './archive.js?v=20261215-feedback-r1';
-import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261216-ux-r3';
+import {comparisonDashboard,comparisonLimit,defaultComparisonMetrics} from './comparison-dashboard.js?v=20261217-reuse-r1';
 import {renderOfferDocument,formatOfferNumber,formatOfferMoney} from '../offer/document.js?v=20261215-feedback-r1';
 import {offerFromDraft} from '../offer/projection.js?v=20261215-feedback-r1';
 import {populationForQuote,populationReferenceText} from '../core/population.js?v=20261204-population-r1';
@@ -394,7 +396,8 @@ async function firstDraft(row) {
     hosting: { included: false } };
   state.internal = false;
   state.quoteArchived = false;
-  state.dirty = false;
+  state.dirty = false;state.reuseUndo=null;
+  if(consolidateTechnique(state.draft,state.catalog)&&!quoteReadOnly())state.dirty=true;
   state.comparison=[];state.comparisonReference=null;state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
   const profile = referenceProfiles(state.catalog).find(row => row.default) ?? referenceProfiles(state.catalog)[0];
   if (profile) { state.draft.reference = {id:profile.id}; Object.assign(state.draft.pce,profile.pce_defaults ?? {});
@@ -553,7 +556,7 @@ const serviceTypes = [
   ['projet', 'Gestion de projet', 'Projektleitung'],
   ['formation', 'Formation', 'Schulung'],
   ['demarrage', 'Assistance au démarrage', 'Begleitung beim Start'],
-  ['technique', 'Technique', 'Technik'],
+  ['installation', 'Technique (Hergé)', 'Technik (Hergé)'],
   ['interfaces', 'Interfaces / développements', 'Schnittstellen / Entwicklung'],
   ['reserve', 'Réserve', 'Reserve'],
   ['deplacements', 'Déplacements (estimés)', 'Reisekosten (geschätzt)']
@@ -812,7 +815,6 @@ function composerSection() {
   } } catch { /* The technical section and summary explain missing reference values. */ }
   const erp = products.includes('pce') && products.includes('abacus') ? 'both' : products.includes('pce') ? 'pce' : products.includes('abacus') ? 'abacus' : 'none';
   const choices = (name, values, selected, attr, disabled=false) => `<div class="chiffrage-choice-group">${values.map(([value,label]) => `<label class="chiffrage-choice"><input type="radio" name="chiffrage-${name}" ${attr}="${value}" ${String(selected) === String(value) ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${label}</span></label>`).join('')}</div>`;
-  const profiles = referenceProfiles(state.catalog);
   return `<div class="chiffrage-composer">${dossierEditor(state.draft,state.teamContacts,{label:localLabel,locked:quoteReadOnly()})}<section class="chiffrage-section chiffrage-commune"><h2>${t('chiffrage.ui.projectDimensions')}</h2>
     <div class="chiffrage-grid chiffrage-volumes">${field('dimensions.population', state.draft.dimensions.population, t('chiffrage.population'))}${field('dimensions.meters', state.draft.dimensions.meters, t('chiffrage.meters'))}${field('dimensions.taxes', state.draft.dimensions.taxes, t('chiffrage.taxes'))}${field('dimensions.licensedPopulation', state.draft.dimensions.licensedPopulation ?? state.draft.dimensions.population, t('chiffrage.licensedPopulation'))}${field('sql.users', state.draft.sql.users ?? sqlUsers,t('chiffrage.sqlUsers'))}${field('dimensions.employees',state.draft.dimensions.employees,t('chiffrage.employees'))}${products.includes('abacus')?field('dimensions.portalUsers',portalUsers(state.draft.dimensions),localLabel('Utilisateurs du portail Abacus','Benutzer Abacus-Portal')):''}${products.includes('pce')?field('oracle.full',state.draft.oracle.full,t('chiffrage.oracleFull'))+field('oracle.light',state.draft.oracle.light,t('chiffrage.oracleLight')):''}</div>
 
@@ -826,7 +828,7 @@ function composerSection() {
     <div class="chiffrage-decision"><div><h3>${t('chiffrage.energyQuestion')}</h3><p class="chiffrage-helper">${t('chiffrage.energyLicenses')}</p></div>${choices('energy',[[true,t('chiffrage.yes')],[false,t('chiffrage.no')]],state.draft.energy ?? state.draft.modules.some(isEnergyModule),'data-energy',!products.includes('innosolv'))}</div>
     <button class="chiffrage-button quiet" data-editor-tab="modules">${t('chiffrage.workspace.97360022c6')} · ${state.draft.modules.length} →</button></section>
     ${projectVariables()}${technicalSection()}<div class="chiffrage-contracts">${hostingSection()}${lcmSection()}</div>
-    <section class="chiffrage-section chiffrage-reference"><div><h2>${t('chiffrage.workspace.f108b8e09c')}</h2><p class="chiffrage-helper">${state.draft.reference ? escape(displayReference(state.draft.reference)) : t('chiffrage.workspace.521d2d1b07')}</p></div>${profiles.length ? `<label>${t('chiffrage.workspace.ce3d081be7')}<select data-reference><option value="">${t('chiffrage.workspace.85e0b7d0df')}</option>${profiles.map(profile => `<option value="${escape(profile.id)}">${escape(displayReference(profile))}</option>`).join('')}</select></label>` : `<p class="chiffrage-warning">${t('chiffrage.workspace.8513a89a5d')}</p>`}</section>
+    <section class="chiffrage-section chiffrage-reuse-entry"><div><h2>${localLabel('Reprendre le meilleur','Bewährtes übernehmen')}</h2><p class="chiffrage-helper">${localLabel('Pioche les modules et prestations dans tes chiffrages, même celui d’hier. Combine plusieurs dossiers, bloc par bloc.','Module und Leistungen aus deinen Kalkulationen übernehmen. Mehrere Dossiers blockweise kombinieren.')}</p></div><div class="chiffrage-actions"><button type="button" class="chiffrage-button" data-action="reuse" ${quoteReadOnly()?'disabled':''}>${localLabel('Piocher dans un chiffrage','Aus einer Kalkulation übernehmen')}</button>${state.reuseUndo?`<button type="button" class="chiffrage-button quiet" data-action="undoReuse" ${quoteReadOnly()?'disabled':''}>${localLabel('Annuler la dernière reprise','Letzte Übernahme rückgängig machen')}</button>`:''}</div>${state.draft.reuse_history?.length?`<details><summary>${localLabel('Blocs repris dans ce dossier','Übernommene Blöcke in diesem Dossier')}</summary><ul>${state.draft.reuse_history.flatMap(row=>row.blocks).map(row=>`<li>${escape(row.block)} · ${escape(row.title)} · ${localLabel('révision','Version')} ${row.revision??'—'}</li>`).join('')}</ul></details>`:''}</section>
     ${implementationPanel()}${serviceSection()}</div>`;
 }
 
@@ -1021,7 +1023,7 @@ function comparisonSection() {
   const picks=candidates.map(row=>`<label class="comparison-pick" data-comparison-candidate data-archived="${Boolean(row.archived)}" data-archive-reason="${archiveReason(row)??''}" ${row.archived&&!state.comparisonIncludeArchives?'hidden':''}><input type="checkbox" data-compare="${escape(row.id)}" ${ids.has(row.id)?'checked':''} ${!ids.has(row.id)&&ids.size>=comparisonLimit?'disabled':''}><span><strong>${escape(row.title)}</strong><small>${escape(row.commune_name)} · ${number(row.population)} ${localLabel('habitants','Einwohner')}${row.id===reference?.id?' · '+localLabel('Référence courante','Aktuelle Referenz'):''}${row.archived?' · '+archiveLabel(archiveReason(row),localLabel):''}</small></span></label>`).join('');
   return `<section class="chiffrage-compare"><div class="comparison-heading"><div><p class="chiffrage-kicker">${localLabel('Tes dossiers, ta sélection','Deine Dossiers, deine Auswahl')}</p><h2>${localLabel('Comparer les projets','Projekte vergleichen')}</h2><p class="chiffrage-helper">${localLabel('Choisis jusqu’à six dossiers, de la même commune ou d’autres communes. Rien n’est agrégé sans ta sélection.','Bis zu sechs Dossiers derselben oder verschiedener Gemeinden auswählen. Ohne Auswahl wird nichts zusammengefasst.')}</p></div><button class="chiffrage-button quiet" type="button" data-action="clearComparison">${localLabel('Vider la sélection','Auswahl leeren')}</button></div>
     <details class="comparison-selector" data-disclosure-key="comparison-selector" ${ids.size<2?'open':''}><summary>${localLabel('Choisir les dossiers','Dossiers auswählen')} · ${ids.size} / ${comparisonLimit}</summary><div class="comparison-select-filters"><label>${localLabel('Commune ou nom du dossier','Gemeinde oder Dossiername')}<input type="search" data-comparison-search value="${escape(state.comparisonSearch)}" placeholder="${localLabel('Rechercher…','Suchen…')}"></label><label class="comparison-include-archives"><input type="checkbox" data-comparison-archives ${state.comparisonIncludeArchives?'checked':''}>${localLabel('Inclure les archives','Archiv einbeziehen')}</label></div><div class="comparison-picks" data-comparison-candidates>${picks||`<p>${localLabel('Aucun dossier disponible.','Kein Dossier verfügbar.')}</p>`}</div></details>
-    ${comparisonDashboard(selected,{label:localLabel,number,metrics:state.comparisonMetrics,mode:state.comparisonUnit,loading:state.comparisonLoading})}</section>`;
+    ${comparisonDashboard(selected,{label:localLabel,number,metrics:state.comparisonMetrics,mode:state.comparisonUnit,loading:state.comparisonLoading,canReuse:Boolean(state.draft&&!quoteReadOnly()&&!state.draft.historical&&state.comparisonReference?.id===(state.quote??'current-draft'))})}</section>`;
 }
 function renderComparison() {
   const disclosureState=new Map([...root.querySelectorAll('details[data-disclosure-key]')].map(node=>[node.dataset.disclosureKey,node.open]));
@@ -1121,6 +1123,7 @@ function renderHistoricalEditor({resetScroll=false}={}) {
   if(!state.map)void loadTerritory();void loadCoat(state.draft);
 }
 function renderEditor({resetScroll=false}={}) {
+  if(state.draft&&!state.draft.historical&&consolidateTechnique(state.draft,state.catalog)&&!quoteReadOnly())state.dirty=true;
   if(state.draft?.historical){renderHistoricalEditor({resetScroll});return;}
   const mobilePanel = root.querySelector('details.chiffrage-mobile-summary');
   if (mobilePanel) state.mobileSummaryOpen = mobilePanel.open;
@@ -1355,7 +1358,8 @@ async function open(id,{tab='composer',push=false}={}) {
   state.catalog = stored.catalog;
   state.editorTab=tab;state.internal=tab==='rates';
   syncQuoteRoute(history,location.href,id,tab,{push});
-  state.dirty = false;
+  state.dirty = false;state.reuseUndo=null;
+  if(consolidateTechnique(state.draft,state.catalog)&&!quoteReadOnly())state.dirty=true;
   state.comparison=[];state.comparisonReference=null;state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;state.lastFinancial=null;state.priceFeedback='';clearTimeout(priceFeedbackTimer);
   if(tab==='compare'){await prepareComparison();seedComparisonFromDraft();}
   renderEditor({resetScroll:true});if(tab==='compare')void loadComparison();
@@ -1689,9 +1693,18 @@ root.addEventListener('click', async event => {
   const button = event.target.closest('[data-action],[data-compare-remove]');
   if (!button) return;
   const action=button.dataset.action;
+  if(action==='reuse'){
+    if(!state.draft||quoteReadOnly()||state.draft.historical)return;
+    await openReuseEditor(root,{target:structuredClone(state.draft),catalog:state.catalog,targetId:state.quote,sourceId:button.dataset.source,label:localLabel,money,number,isLocked:quoteReadOnly,
+      listSources:()=>api('list',undefined,{scope:'all'}),loadSource:id=>api('quote',undefined,{id}),onApply:input=>{if(quoteReadOnly())return;state.reuseUndo=structuredClone(state.draft);state.draft=input;state.dirty=true;if(state.editorTab==='compare')seedComparisonFromDraft();renderEditor();notice(()=>localLabel('Blocs repris · vérifie le résultat puis enregistre.','Blöcke übernommen · Ergebnis prüfen und speichern.'));}});return;
+  }
+  if(action==='undoReuse'){
+    if(quoteReadOnly()||!state.reuseUndo)return;state.draft=state.reuseUndo;state.reuseUndo=null;state.dirty=true;if(state.editorTab==='compare')seedComparisonFromDraft();renderEditor();notice(()=>localLabel('Dernière reprise annulée · à enregistrer.','Letzte Übernahme rückgängig · bitte speichern.'));return;
+  }
+
   if(action==='renameQuote'){await renameQuote();return;}
   if(button.dataset.compareRemove){state.comparison=state.comparison.filter(id=>id!==button.dataset.compareRemove);state.comparisonData=(state.comparisonData??[]).filter(row=>state.comparison.includes(row.id));++comparisonRequest;state.comparisonLoading=false;refreshComparisonView();return;}
-  if(action==='openComparison') {button.disabled=true;try{state.comparisonReference=null;state.comparison=[];state.comparisonData=[];state.comparisonSearch='';state.comparisonIncludeArchives=false;await prepareComparison();renderComparison();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
+  if(action==='openComparison') {button.disabled=true;const fromProject=state.mode==='editor'&&state.draft;try{state.comparisonReference=null;state.comparison=[];state.comparisonData=[];state.comparisonSearch='';state.comparisonIncludeArchives=false;await prepareComparison();if(fromProject)seedComparisonFromDraft();renderComparison();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
   if(action==='clearComparison'){state.comparison=[];state.comparisonData=[];state.comparisonLoading=false;++comparisonRequest;refreshComparisonView();return;}
   if(action==='comparisonBack'){state.draft?renderEditor():renderList();return;}
   if(action==='archives'){if(state.dirty&&!window.confirm(t('chiffrage.workspace.091d0faaf1')))return;button.disabled=true;try{await renderArchives();}catch(error){notice(()=>errorMessage(error),true);button.disabled=false;}return;}
