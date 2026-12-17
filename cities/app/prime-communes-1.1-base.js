@@ -1,5 +1,5 @@
 import {municipalityTsv} from './core/municipality-export.js?v=20261204-population-r1';
-import {t} from './core/i18n.js?v=20261119-roadmap-share-r1';
+import {t} from './core/i18n.js?v=20261216-ux-r2';
 (() => {
   'use strict';
 

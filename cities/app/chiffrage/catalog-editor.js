@@ -1,7 +1,7 @@
 // Catalog editor UI; transport and editor session stay in view.js.
 const e = value => String(value ?? '').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const brands={innosolv:'innosolvcity',abacus:'Abacus',pce:'ProConcept',prime:'Prime'};
-export function catalogEditor(data, label, editing = null) {
+export function catalogEditor(data, label, editing = null, {returnToDossier=false} = {}) {
   const contents=data.module_contents ?? [], options=data.prime_options ?? [];
   const rows=(kind,items)=>items.map((row,index)=>`<div class="chiffrage-catalog-record"><span><strong>${e(row.label_fr)}</strong><small>${kind==='included'?e(data.parents.find(p=>p.key===row.parent)?.label_fr || row.parent):label('Option Prime indépendante','Eigenständige Prime-Option')}${row.enabled===false?' · '+label('Désactivé','Deaktiviert'):''}</small></span><button type="button" class="chiffrage-button quiet" data-action="catalogEdit" data-kind="${kind}" data-index="${index}">${label('Modifier','Bearbeiten')}</button></div>`).join('');
   const row=editing ? editing.record ?? (editing.kind==='included'?contents:options)[editing.index] ?? {} : {};
@@ -31,7 +31,7 @@ export function catalogEditor(data, label, editing = null) {
   </form>` : '';
   return `<section class="chiffrage-section chiffrage-catalog-manager"><h2>${label('Catalogue des modules','Modulkatalog')}</h2>
     <p>${label('Les fonctions incluses suivent leur module parent. Les options Prime restent sélectionnables et facturées séparément. Chaque enregistrement crée une nouvelle version pour les futurs chiffrages.','Enthaltene Funktionen folgen ihrem übergeordneten Modul. Prime-Optionen bleiben separat wählbar und verrechenbar. Jede Speicherung erstellt eine neue Version für zukünftige Kalkulationen.')}</p>
-    <div class="chiffrage-actions"><button class="chiffrage-button" data-action="catalogNew" data-kind="included">${label('Ajouter une fonction incluse','Enthaltene Funktion hinzufügen')}</button><button class="chiffrage-button" data-action="catalogNew" data-kind="option">${label('Ajouter une option indépendante','Eigenständige Option hinzufügen')}</button><button class="chiffrage-button" data-action="catalogBack">${label('Revenir au chiffrage','Zurück zur Kalkulation')}</button></div>
+    <div class="chiffrage-actions"><button class="chiffrage-button" data-action="catalogNew" data-kind="included">${label('Ajouter une fonction incluse','Enthaltene Funktion hinzufügen')}</button><button class="chiffrage-button" data-action="catalogNew" data-kind="option">${label('Ajouter une option indépendante','Eigenständige Option hinzufügen')}</button>${returnToDossier?`<button type="button" class="pc-ui-back" data-action="catalogBack">← ${label('Retour au dossier','Zurück zum Dossier')}</button>`:''}</div>
     ${form}<h3>${label('Fonctions incluses','Enthaltene Funktionen')}</h3>${rows('included',contents) || '<p>—</p>'}
     <h3>${label('Options Prime','Prime-Optionen')}</h3>${rows('option',options)}
   </section>`;

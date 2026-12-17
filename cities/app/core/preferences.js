@@ -1,6 +1,6 @@
 // Local preferences are the only source today. A future profile adapter can
 // resolve remote values before the local fallback without changing callers.
-export const defaults = Object.freeze({ skin: 'prime-darkweb', language: 'fr' });
+export const defaults = Object.freeze({ skin: 'auto', language: 'fr' });
 export const choices = Object.freeze({
   skin: Object.freeze(['auto', 'prime-darkweb', 'jura-dark', 'helvetia']),
   language: Object.freeze(['fr', 'de'])
@@ -28,8 +28,8 @@ export function getPreference(name) {
 
 export function resolveSkin(value = getPreference('skin')) {
   if (value !== 'auto') return value;
-  if (!darkScheme) return defaults.skin;
-  return darkScheme.matches ? 'prime-darkweb' : 'helvetia';
+  if (!darkScheme) return 'jura-dark';
+  return darkScheme.matches ? 'jura-dark' : 'helvetia';
 }
 
 export function setPreference(name, value) {

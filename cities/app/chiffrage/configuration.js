@@ -13,14 +13,14 @@ export const suggestedEmployees = population => {
   return Math.min(100, Math.floor(count / 1000) * 10);
 };
 
-export function updatePopulation(dimensions, population, roundPopulation) {
+export function updatePopulation(dimensions, population, roundPopulation, {keep=[]}={}) {
   const previous = dimensions.population;
   for (const key of ['meters', 'taxes']) {
-    if (dimensions[key] === suggestedVolume(previous)) dimensions[key] = suggestedVolume(population);
+    if (!keep.includes(key)&&dimensions[key] === suggestedVolume(previous)) dimensions[key] = suggestedVolume(population);
   }
-  if (dimensions.licensedPopulation === roundPopulation(previous))
+  if (!keep.includes('licensedPopulation')&&dimensions.licensedPopulation === roundPopulation(previous))
     dimensions.licensedPopulation = roundPopulation(population);
-  if (dimensions.employees === suggestedEmployees(previous))
+  if (!keep.includes('employees')&&dimensions.employees === suggestedEmployees(previous))
     dimensions.employees = suggestedEmployees(population);
   dimensions.population = population;
 }
