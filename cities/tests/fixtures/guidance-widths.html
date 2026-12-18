@@ -9,7 +9,7 @@
 <script>
 const frame=document.querySelector('iframe');
 document.querySelector('#width').addEventListener('change',event=>frame.width=event.target.value);
-const load=()=>{const params=new URLSearchParams({view:'chiffrage',quote:'synthetic',guidance:'1',reuse:'1',lang:document.querySelector('#language').value,skin:document.querySelector('#skin').value,locked:document.querySelector('#locked').value});frame.src='./coherence-editor.html?'+params;};
+const load=()=>{const params=new URLSearchParams({view:'chiffrage',quote:'synthetic',guidance:'1',reuse:'1',publication:initial.get('publication')??'',lang:document.querySelector('#language').value,skin:document.querySelector('#skin').value,locked:document.querySelector('#locked').value});frame.src=initial.get('surface')==='client'?'./publication-client.html#test-ju/v1.0r17':'./coherence-editor.html?'+params;};
 for(const key of ['language','skin','locked'])document.getElementById(key).addEventListener('change',load);
 const initial=new URLSearchParams(location.search);for(const key of ['language','skin','locked']){const value=initial.get(key);if(value!==null)document.getElementById(key).value=value;}
 load();

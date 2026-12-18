@@ -1467,3 +1467,11 @@ Recette technique : 175 tests et build. Pas de validation Safari réelle.
 - Texte explicatif du référentiel traité comme texte courant. Aucun changement de moteur, catalogue tarifaire, API ou données.
 - Cache synchronisé pour l’unique module de préférences et ses consommateurs, fallback de livraison #750.
 - Comparateur : victoires en vert sémantique de succès, sélection distincte des couleurs de séries ; en-têtes, libellés financiers, valeurs, unités, charge et contexte alignés entre cartes avec les lignes partagées. Notes historiques après les indicateurs ; aucune modification des valeurs comparées.
+
+### Liens client — vigilance de publication, 18 décembre 2026
+
+- Bannière intégrée dans tous les onglets natifs : comparaison du contenu public actuel avec la dernière publication active, écarts d’investissement et d’annuel, catégories modifiées et publication directe sans confirmation ajoutée. Les compteurs de sauvegarde et de révision ne servent pas à déduire une différence commerciale.
+- Liens : activation séparée de la conformité du contenu, copie explicite d’un lien ancien et vérification à la copie. Les notes privées, rappels lus, dates techniques et coordonnées Prime synchronisées ne créent pas de fausse obsolescence.
+- Client : avertissement uniquement en présence d’une publication active plus récente du même dossier, navigation explicite, aucun brouillon divulgué. Anciennes offres, montants et PDF conservés ; erreur de vérification signalée sans fermer l’offre. Actualisation au retour de fenêtre et chaque minute, sans compter une nouvelle ouverture.
+- Publication liée à la révision consultée : conflit détecté côté serveur avant création ; sauvegarde préalable si l’aperçu diffère du contenu réellement enregistré, y compris une date complétée à l’ouverture. Aucun changement de schéma, migration, catalogue, tarification ou dossiers réels.
+- Validation : 380 tests, dont comparaison de contenu, écart 15’000 CHF, confidentialité publique, liens révoqués/expirés, compteur de lecture et conflits. Build Vite validé ; recette six largeurs réelles et parcours desktop/Natel. Fallback d’évolution #755, compteur dynamique conservé.

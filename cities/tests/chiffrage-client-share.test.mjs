@@ -64,7 +64,7 @@ test('incomplete or mismatched quote snapshots are not shareable',()=>{
 });
 
 test('sharing management still requires editor authorization and same origin',async()=>{
-  for(const action of ['publishOffer','sharedOffers','revokeOffer','setOfferActive','deleteOffer']){
+  for(const action of ['publishOffer','sharedOffers','publicationState','revokeOffer','setOfferActive','deleteOffer']){
     const response=await handler(new Request('https://example.supabase.co/functions/v1/chiffrage?action='+action));
     assert.equal(response.status,401,action);
   }
@@ -107,7 +107,7 @@ test('finalized SQL investment with null optional annual PV remains shareable',(
 test('publishing reuses one panel with direct copy and explicit open controls',()=>{
  const view=readFileSync(new URL('../app/chiffrage/view.js',import.meta.url),'utf8');
  assert.doesNotMatch(view,/openSharePreview|startShareClipboard|shared.token/);
- assert.match(view,/await api\('publishOffer',\{id\}\)/);
+ assert.match(view,/await api\('publishOffer',\{id,expected_revision:/);
  assert.match(view,/data-action="copySharedOffer"/);
  assert.match(view,/offerShareUrl\(row.public_slug\)/);
  assert.match(view,/publish\.disabled=!ready/);
@@ -189,6 +189,7 @@ test('an opening is counted atomically only after a valid token is accepted', as
   let openings=0;
   globalThis.fetch=async(url,options)=>{
     const dest=String(url);
+    if(!dest.includes('/rpc/record_chiffrage_client_open'))return new Response('[]',{headers:{'Content-Type':'application/json'}});
     assert.match(dest,/\/rest\/v1\/rpc\/record_chiffrage_client_open/);
     assert.equal(options.method,'POST');
     const body=JSON.parse(options.body);
@@ -291,14 +292,14 @@ test('activation updates the existing switch without replacing any share panel',
  const view=readFileSync(new URL('../app/chiffrage/view.js',import.meta.url),'utf8');
  const start=view.indexOf("  if(action==='setSharedActive')"),end=view.indexOf("  if(action==='deleteSharedOffer')",start);
  const action=view.slice(start,end);assert.doesNotMatch(action,/innerHTML|renderSharedLinks|sharePanel\(|replaceChildren/);
- const run=new (Object.getPrototypeOf(async function(){}).constructor)('action','button','api','localLabel','errorMessage',action);
+ const run=new (Object.getPrototypeOf(async function(){}).constructor)('action','button','api','localLabel','errorMessage','state','refreshPublicationState',action);
  const status={textContent:''},row={dataset:{linkId:'link'},isConnected:true,querySelector:()=>status};
  const button={dataset:{id:'quote',active:'false'},isConnected:true,disabled:false,closest:()=>row,attrs:{},setAttribute(k,v){this.attrs[k]=v;}};
  let call;
- await run('setSharedActive',button,async(a,p)=>{call={a,p};assert.equal(button.disabled,true);},(fr)=>fr,()=> 'error');
+ await run('setSharedActive',button,async(a,p)=>{call={a,p};assert.equal(button.disabled,true);},(fr)=>fr,()=> 'error',{mode:'list'},()=>{});
  assert.deepEqual(call,{a:'setOfferActive',p:{id:'quote',link_id:'link',active:false}});
  assert.equal(button.attrs['aria-checked'],'false');assert.equal(button.dataset.active,'true');assert.equal(button.disabled,false);
- await run('setSharedActive',button,async()=>{throw Error('offline');},(fr)=>fr,()=> 'error');
+ await run('setSharedActive',button,async()=>{throw Error('offline');},(fr)=>fr,()=> 'error',{mode:'list'},()=>{});
  assert.equal(button.attrs['aria-checked'],'false');assert.equal(status.textContent,'error');assert.equal(button.disabled,false);
 });
 

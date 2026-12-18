@@ -1,3 +1,4 @@
+import {comparePublicOffers,latestPublication,safePublicationSlug} from '../../../app/offer/publication-data.js';
 import {classifiedPublicCosts} from './public-cost-details.mjs';
 import {catalogParameters} from './catalog-parameters.mjs';
 import {archiveReasons} from '../../../app/chiffrage/archive.js';
@@ -234,7 +235,7 @@ async function publicCostsForLink(request,offer){
 }
 async function clientOffer(request) {
   const payload=await withPublicContacts(await publicCostsForLink(request,await readPublicOffer(request)));
-  return payload?json(payload,200,{'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'"}):fail('Offer link unavailable',404);
+  return payload?json({...payload,publication_status:await publicPublicationStatus(request)},200,{'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'"}):fail('Offer link unavailable',404);
 }
 async function clientOfferPdf(request) {
   const offer=await withPublicContacts(await publicCostsForLink(request,await readPublicOffer(request,false)));
@@ -248,6 +249,7 @@ async function publishClientOffer(payload) {
   const quote = await savedQuote(payload.id);
   if (!quote?.snapshot) return fail('Quote not found', 404);
   if(quote.source_kind==='historical')return json({error:'Historical quote locked',code:'historicalLocked'},423);
+  if(payload.expected_revision!==undefined&&payload.expected_revision!==quote.snapshot.revision)return json({error:'Revision conflict',code:'publicationConflict'},409);
   // Resolve labels against the versions pinned to this saved revision.
   // The private catalog never leaves this function: only the allowlisted
   // display names are included in the customer snapshot.
@@ -258,6 +260,7 @@ async function publishClientOffer(payload) {
   const tokenHash = createHash('sha256').update(token).digest('hex');
   const base=[quote.commune_name,quote.canton].join('-').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const row=await db('rpc/publish_chiffrage_named_link',{method:'POST',payload:{p_id:quote.id,p_revision:quote.snapshot.revision,p_base_slug:base,p_payload:projection,p_token_hash:tokenHash}});
+  if(row.revoked_at)return json({error:'Publication inactive',code:'publicationInactive'},409);
   return json(publicLinkMetadata(row),200);
 }
 
@@ -267,6 +270,32 @@ async function sharedClientLinks(id) {
     select: 'id,revision,created_at,expires_at,revoked_at,open_count,last_opened_at,public_slug,public_version',
     chiffrage_id: `eq.${id}`, public_slug:'not.is.null', order: 'revision.desc,created_at.desc', limit: '100' } });
   return json(rows.map(publicLinkMetadata));
+}
+
+// Only publication metadata crosses the public capability boundary. Drafts stay private.
+async function publicPublicationStatus(request){
+  try{
+    const token=sessionToken(request);
+    if(!namedSlug(token)&&! /^[A-Za-z0-9_-]{43}$/.test(token))return {state:'unavailable'};
+    const selector=namedSlug(token)?{public_slug:`eq.${token}`}:{token_hash:`eq.${createHash('sha256').update(token).digest('hex')}`};
+    const [link]=await db('chiffrage_client_links',{query:{select:'chiffrage_id,revision,expires_at',...selector,revoked_at:'is.null'}});
+    if(!link||link.expires_at&&Date.parse(link.expires_at)<=Date.now())return {state:'unavailable'};
+    const rows=await db('chiffrage_client_links',{query:{select:'revision,public_slug,public_version,created_at,expires_at,revoked_at',chiffrage_id:`eq.${link.chiffrage_id}`,revision:`gt.${link.revision}`,revoked_at:'is.null',public_slug:'not.is.null',order:'revision.desc',limit:'100'}});
+    const newer=latestPublication(rows.filter(row=>row.revision>link.revision&&safePublicationSlug(row.public_slug)));
+    return newer?{state:'older',newer:{public_slug:newer.public_slug,public_version:newer.public_version,revision:newer.revision}}:{state:'current'};
+  }catch{return {state:'unavailable'};}
+}
+async function publicationState(id){
+  if(!uuidPattern.test(id??''))return fail('Invalid quote id',400);
+  const quote=await savedQuote(id);if(!quote?.snapshot)return fail('Quote not found',404);
+  const catalog=await loadCatalog(quote.snapshot.catalog_versions);
+  const current=publicOfferFromSaved(quote,catalog);
+  const rows=await db('chiffrage_client_links',{query:{select:'id,revision,created_at,expires_at,revoked_at,open_count,last_opened_at,public_slug,public_version,payload',chiffrage_id:`eq.${id}`,public_slug:'not.is.null',order:'revision.desc,created_at.desc',limit:'100'}});
+  // Historic payloads are reclassified with their own saved costs, never repriced.
+  const saved=new Map();
+  for(const row of rows)row.payload=await classifiedPublicCosts(row.payload,async()=>{if(!saved.has(row.revision))saved.set(row.revision,savedQuote(id,row.revision).then(q=>q?.snapshot));return saved.get(row.revision);});
+  const reference=latestPublication(rows);
+  return json({saved_revision:quote.snapshot.revision,saved_offer:current,links:rows.map(row=>({...publicLinkMetadata(row),comparison:comparePublicOffers(current,row.payload)})),reference:reference?{link_id:reference.id,offer:reference.payload}:null});
 }
 
 async function setClientLinkActive(payload) {
@@ -330,6 +359,7 @@ export default async function handler(request) {
   const action = url.searchParams.get('action') || 'status';
   if (request.method === 'POST' && !sameOrigin(request)) return fail('Forbidden origin', 403);
   try {
+    if(action==='clientPublicationStatus'&&request.method==='GET')return json(await publicPublicationStatus(request));
     if (action === 'clientOffer' && request.method === 'GET') return await clientOffer(request);
     if(action==='clientOfferPdf' && request.method==='GET')return await clientOfferPdf(request);
     if (action === 'login' && request.method === 'POST') {
@@ -416,6 +446,7 @@ export default async function handler(request) {
       return json(await writeQuote(await body(request)));
     if (action === 'publishOffer' && request.method === 'POST')
       return publishClientOffer(await body(request));
+    if(action==='publicationState'&&request.method==='GET')return await publicationState(url.searchParams.get('id'));
     if (action === 'sharedOffers' && request.method === 'GET')
       return sharedClientLinks(url.searchParams.get('id'));
     if(action==='deleteOffer' && request.method==='POST')return await deleteClientLink(await body(request));

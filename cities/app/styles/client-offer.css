@@ -27,3 +27,11 @@
 .client-pdf-print{background:#fff;color:#14263f;border-color:#8d9caf}
 .client-offer-footer>p{flex-basis:100%}
 .client-pdf-render-frame{position:fixed;left:-10000px;top:0;width:960px;height:1400px;border:0;pointer-events:none;z-index:-1}
+
+/* Outside the frozen document: old prices and downloaded PDFs stay unchanged. */
+.client-publication-notice{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:1120px;box-sizing:border-box;margin:1rem auto;padding:1rem 1.25rem;border:1px solid #dfad60;border-left:4px solid #dfad60;border-radius:12px;background:#25384c;color:#fff0d4;font-size:15px}
+.client-publication-notice p{margin:.4rem 0;line-height:1.5}
+.client-publication-notice .client-pdf-button{flex-shrink:0;text-decoration:none;text-align:center}
+.client-publication-notice.is-unverified{font-size:14px}
+@media(max-width:767px){.client-publication-notice{margin:1rem;align-items:flex-start;flex-direction:column}.client-publication-notice .client-pdf-button{max-width:100%;white-space:normal}}
+@media print{[data-client-publication]{display:none}}
