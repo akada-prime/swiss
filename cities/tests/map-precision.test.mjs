@@ -91,3 +91,10 @@ test('automatic GPU selection does not wait for a second load event while tiles 
  runInNewContext(part+'\nfocusCommune(commune);',context);await new Promise(resolve=>setImmediate(resolve));
  assert.equal(context.query.value,'Neyruz (FR)');assert.equal(fit,1);assert.equal(selected,1);assert.equal(waiting,0);
 });
+
+test('commune map links capture the current typed search even before deferred URL synchronization',async()=>{
+ const {runInNewContext}=await import('node:vm'),src=readFileSync(new URL('../app/prime-communes-communes-1.2.js',import.meta.url),'utf8');
+ const expression=src.slice(src.indexOf('  const currentMapUrl='),src.indexOf('  const mapLink='));
+ const result=runInNewContext(expression+"\ncurrentMapUrl({id:6702,name:'Boécourt'});",{URL,location:{href:'https://example.test/?q=Neyruz&canton=JU&prime=1'},document:{getElementById:()=>({value:'Boécourt'})},communeMapUrl});
+ const params=new URL(result).searchParams;assert.equal(params.get('q'),'Boécourt');assert.equal(params.get('mapCommune'),'6702');assert.equal(params.get('canton'),'JU');assert.equal(params.get('prime'),'1');
+});

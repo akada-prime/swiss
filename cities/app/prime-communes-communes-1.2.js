@@ -9,7 +9,12 @@ import {t} from './core/i18n.js?v=20261216-ux-r2';
   // Hosting belongs to the enriched Logiciels view, alongside ERP and Modules.
   const baseRender = render;
   const mapLabel=()=>document.documentElement.lang==='de'?'Auf der Karte ansehen':'Voir sur la carte';
-  const mapLink=commune=>`<a class="commune-map-link" href="${esc(communeMapUrl(commune,location.href))}" aria-label="${esc(mapLabel()+' · '+commune.name)}">${mapLabel()}</a>`;
+  const currentMapUrl=commune=>{const u=new URL(location.href),q=document.getElementById('query')?.value.trim();if(q)u.searchParams.set('q',q);else u.searchParams.delete('q');return communeMapUrl(commune,u.href);};
+  const mapLink=commune=>`<a class="commune-map-link" data-map-ofs="${esc(commune.id)}" href="${esc(currentMapUrl(commune))}" aria-label="${esc(mapLabel()+' · '+commune.name)}">${mapLabel()}</a>`;
+  // Base filter routing commits its URL after render. Refresh native links at
+  // interaction time so keyboard, modified clicks and context-menu copy stay current.
+  function refreshMapLink(event){const link=event.target.closest?.('.commune-map-link[data-map-ofs]');if(!link)return;const commune=all.find(row=>String(row.id)===link.dataset.mapOfs);if(commune)link.href=currentMapUrl(commune);}
+  for(const type of ['pointerdown','focusin','click','contextmenu'])document.addEventListener(type,refreshMapLink);
   const WIKIPEDIA_API = 'https://fr.wikipedia.org/w/api.php';
   const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
   const WIKIPEDIA_CACHE_KEY = 'primeCommunesWikipediaV1';
