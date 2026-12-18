@@ -1,0 +1,8 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Recette carte — six largeurs</title><style>body{margin:12px;background:#20252c;color:white;font:16px system-ui}label{display:inline-flex;gap:8px;margin:0 16px 12px 0}select{font:inherit}iframe{display:block;border:0;height:1000px;background:#141414}</style>
+<label>Largeur<select id="width"><option>360</option><option>430</option><option>768</option><option selected>1366</option><option>1920</option><option>2560</option></select></label>
+<label>Commune<select id="target"><option value="">Vue d’ensemble</option><option value="2211">Neyruz (FR)</option><option value="6702">Boécourt</option></select></label>
+<label>Langue<select id="language"><option value="fr">Français</option><option value="de">Deutsch</option></select></label>
+<iframe title="Carte réelle" width="1366"></iframe><script>
+const frame=document.querySelector('iframe');document.getElementById('width').onchange=e=>frame.width=e.target.value;
+const load=()=>{const id=document.getElementById('target').value;const p=new URLSearchParams({view:'map',lang:document.getElementById('language').value});if(id)p.set('mapCommune',id);frame.src='../../index.html?'+p;};for(const id of ['target','language'])document.getElementById(id).onchange=load;load();
+</script></html>

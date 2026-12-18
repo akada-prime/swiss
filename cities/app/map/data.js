@@ -1,0 +1,10 @@
+// Geometry and routes shared by the map, its 2D fallback and commune links.
+export function communeMapUrl(commune,href){const u=new URL(href);u.searchParams.set('view','map');u.searchParams.set('mapCommune',String(commune.id));u.searchParams.set('mq',commune.name);u.hash='';return u.href;}
+export function mapTarget(rows,href){const p=new URL(href).searchParams,id=p.get('mapCommune'),q=normalizeName(p.get('mq'));return id?rows.find(r=>String(r.id)===id):q?rows.find(r=>normalizeName(r.name)===q):null;}
+export const normalizeName=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+export function lv95ToWgs84(easting,northing){const y=(Number(easting)-2600000)/1000000,x=(Number(northing)-1200000)/1000000;return [(2.6779094+4.728982*y+.791484*y*x+.1306*y*x*x-.0436*y*y*y)*100/36,(16.9023892+3.238272*x-.270978*y*y-.002528*x*x-.0447*y*y*x-.0140*x*x*x)*100/36];}
+export function projectGeometry(g){if(!g)return null;const walk=v=>typeof v[0]==='number'?lv95ToWgs84(...v):v.map(walk);return {type:g.type,coordinates:walk(g.coordinates)};}
+export function coordinatesOf(g){const out=[];function walk(v){if(typeof v?.[0]==='number')out.push(v);else for(const p of v??[])walk(p);}walk(g?.coordinates);return out;}
+export function boundsOf(g){const p=coordinatesOf(g);return p.length?[[Math.min(...p.map(v=>v[0])),Math.min(...p.map(v=>v[1]))],[Math.max(...p.map(v=>v[0])),Math.max(...p.map(v=>v[1]))]]:null;}
+export const mapPalettes={integrator:{Prime:'#187bbf',Ofisa:'#bd701b',T2i:'#7755bd',SIEN:'#18866f',Ciges:'#c44852',Talus:'#84721a',Data:'#a34783',OBT:'#528736',Abraxas:'#4a69a2',Axians:'#267b8b',Epsitec:'#9064ad',SIACG:'#aa553a'},software:{innosolvcity:'#187bbf',Calvin:'#bd701b',Citizen:'#7755bd',ETIC:'#18866f',BDI:'#c44852','Crésus':'#84721a',Urbanus:'#a34783',Epsilon:'#528736',Ruf:'#4a69a2'}};
+export function mapColor(row,perspective,mode){return perspective==='impact'?(row.isPrime?'#187bbf':'#c6d0d7'):(mapPalettes[mode]?.[row[mode]]??'#a9b3bb');}

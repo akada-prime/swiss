@@ -1,3 +1,4 @@
+import {communeMapUrl} from './map/data.js?v=20261218-map-r5';
 import {t} from './core/i18n.js?v=20261216-ux-r2';
 (() => {
   'use strict';
@@ -7,6 +8,13 @@ import {t} from './core/i18n.js?v=20261216-ux-r2';
   // row number → canton flag → commune name.
   // Hosting belongs to the enriched Logiciels view, alongside ERP and Modules.
   const baseRender = render;
+  const mapLabel=()=>document.documentElement.lang==='de'?'Auf der Karte ansehen':'Voir sur la carte';
+  const currentMapUrl=commune=>{const u=new URL(location.href),q=document.getElementById('query')?.value.trim();if(q)u.searchParams.set('q',q);else u.searchParams.delete('q');return communeMapUrl(commune,u.href);};
+  const mapLink=commune=>`<a class="commune-map-link" data-map-ofs="${esc(commune.id)}" href="${esc(currentMapUrl(commune))}" aria-label="${esc(mapLabel()+' · '+commune.name)}">${mapLabel()}</a>`;
+  // Base filter routing commits its URL after render. Refresh native links at
+  // interaction time so keyboard, modified clicks and context-menu copy stay current.
+  function refreshMapLink(event){const link=event.target.closest?.('.commune-map-link[data-map-ofs]');if(!link)return;const commune=all.find(row=>String(row.id)===link.dataset.mapOfs);if(commune)link.href=currentMapUrl(commune);}
+  for(const type of ['pointerdown','focusin','click','contextmenu'])document.addEventListener(type,refreshMapLink);
   const WIKIPEDIA_API = 'https://fr.wikipedia.org/w/api.php';
   const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
   const WIKIPEDIA_CACHE_KEY = 'primeCommunesWikipediaV1';
@@ -157,6 +165,7 @@ import {t} from './core/i18n.js?v=20261216-ux-r2';
           <p class="portrait-source">${t('communes.wikipediaSource')}</p>
         </section>
         ${portraitSystemMarkup(commune)}
+        ${mapLink(commune)}
         <button class="portrait-edit portrait-chiffrage" type="button">${t('chiffrage.create')}</button>
         <button class="portrait-edit" type="button"><span aria-hidden="true">✎</span> ${t('communes.edit')}</button>
       </aside>
@@ -208,7 +217,8 @@ import {t} from './core/i18n.js?v=20261216-ux-r2';
       if (!commune) return;
 
       row.title = `Consulter le portrait de ${commune.name}`;
-      row.onclick = () => openCommunePortrait(commune);
+      row.onclick = event => {if(!event.target.closest('a'))openCommunePortrait(commune);};
+      const actionCell=row.lastElementChild;if(actionCell&&!actionCell.querySelector('.commune-map-link'))actionCell.innerHTML=mapLink(commune);
 
       const cells = [...row.children];
       const communeCell = cells[communeIndex];
@@ -326,7 +336,7 @@ import {t} from './core/i18n.js?v=20261216-ux-r2';
     if (count) count.textContent = t('communes.filterResult',{count:fmt.format(results.length)});
     if (!list) return;
     list.innerHTML = results.slice(0, 80).map(commune => `
-      <button class="mobile-search-result" data-commune-id="${esc(commune.id)}">
+      <article class="mobile-search-result-row"><button class="mobile-search-result" data-commune-id="${esc(commune.id)}">
         <img src="public/cantons/${esc(String(commune.canton || '').toLowerCase())}.svg" alt="">
         <span class="mobile-search-result-main">
           <strong>${esc(commune.name)}</strong>
@@ -335,7 +345,7 @@ import {t} from './core/i18n.js?v=20261216-ux-r2';
         </span>
         ${commune.isPrime ? '<img class="mobile-search-prime" src="public/prime-one-negative.png?v=4" alt="Client Prime">' : ''}
         <i aria-hidden="true">›</i>
-      </button>`).join('') || `<p class="mobile-search-empty"><strong>${t('communes.noSearch')}</strong><span>${t('communes.searchHint')}</span></p>`;
+      </button>${mapLink(commune)}</article>`).join('') || `<p class="mobile-search-empty"><strong>${t('communes.noSearch')}</strong><span>${t('communes.searchHint')}</span></p>`;
     const limited = mobileSearchOverlay.querySelector('[data-mobile-search-limit]');
     if (limited) limited.hidden = results.length <= 80;
     syncMobileSearchFilters();

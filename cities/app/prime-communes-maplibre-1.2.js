@@ -1,3 +1,6 @@
+import {decodeMapTopology} from './map/geometry.js?v=20261218-map-r5';
+import {mapTarget,projectGeometry,lv95ToWgs84,boundsOf,mapPalettes} from './map/data.js?v=20261218-map-r5';
+import {createFallbackMap} from './map/fallback.js?v=20261218-map-r5';
 import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
 (() => {
   'use strict';
@@ -8,10 +11,8 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   const MAPLIBRE_VERSION = '6.7.0';
   const MAPLIBRE_MODULE = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.mjs`;
   const MAPLIBRE_CSS = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.css`;
-  const GLYPHS_URL = 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf';
-  const GEOMETRY_URL = 'public/data/swiss-map-v1.json';
-  const RASTER_URL = `${import.meta.env?.BASE_URL || 'public/'}swiss-base.webp`;
-  const COUNTRY_BORDER_URL = 'public/data/switzerland-border-2026.geojson';
+  const GEOMETRY_URL = `${import.meta.env?.BASE_URL || 'public/'}data/swiss-map-v2.json?v=20261218-map-r5`;
+
   const ACTIVE_TERRITORIES = new Set(['JU', 'BE', 'VD', 'FR']);
   const PRIME_INNOSOLV_SOFTWARE = new Set(['innosolvcity', 'innosolv']);
 
@@ -36,6 +37,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   let metrics = null;
   let stage = null;
   let map = null;
+  let mapReady=false;
   let maplibregl = null;
   let geometry = null;
   let municipalityGeoJSON = null;
@@ -46,6 +48,8 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   let clickPopup = null;
   let loadingPromise = null;
   let selectedId = '';
+  let fallback=null,selectionStatus=null,legend=null;
+  const label=(fr,de)=>document.documentElement.lang==='de'?de:fr;
   let viewButtons = [];
   let activeView = 'impact';
   let suggestionsBox = null;
@@ -59,16 +63,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     .then(response => {
       if (!response.ok) throw new Error('Géométrie cartographique indisponible.');
       return response.json();
-    });
-  const countryBorderPromise = fetch(COUNTRY_BORDER_URL, { cache: 'force-cache' })
-    .then(response => {
-      if (!response.ok) throw new Error('Frontière nationale indisponible.');
-      return response.json();
-    });
-  const rasterPreload = new Image();
-  rasterPreload.decoding = 'async';
-  try { rasterPreload.fetchPriority = 'low'; } catch (_) {}
-  rasterPreload.src = RASTER_URL;
+    }).then(decodeMapTopology);
 
   function injectAssets() {
     if (!document.querySelector(`link[href="${MAPLIBRE_CSS}"]`)) {
@@ -107,7 +102,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
         </div>
         <div class="maplibre-mini-map" id="mapLibreActiveMap" aria-hidden="true"></div>
       </article>`;
-    panel.insertAdjacentElement('beforebegin', metrics);
+    panel.insertAdjacentElement('afterend', metrics);
     return metrics;
   }
 
@@ -130,6 +125,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     }
     legacyControls?.remove();
     legacyStage.remove();
+    panel.querySelector('.map-footer')?.remove();
   }
 
   function ensureStage() {
@@ -138,10 +134,10 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     stage.className = 'maplibre-stage';
     stage.id = 'mapLibreStage';
     stage.innerHTML = `
+      <a class="map-source-credit" href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener noreferrer">© swisstopo · limites 2026</a>
       <div id="primeMapLibre" aria-label="${t('map.mapLabel')}"></div>
       <div class="maplibre-loading" id="mapLibreLoading"><span></span>${t('map.loading')}</div>`;
     stage.querySelector('#mapLibreLoading').style.backgroundImage =
-      `linear-gradient(rgba(20,34,44,.82),rgba(20,34,44,.82)),url("${RASTER_URL}")`;
     panel.append(stage);
     return stage;
   }
@@ -157,6 +153,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     query.setAttribute('autocomplete', 'off');
     query.setAttribute('spellcheck', 'false');
     query.setAttribute('aria-autocomplete', 'list');
+    query.setAttribute('aria-label',t('search.commune'));
     query.setAttribute('aria-expanded', 'false');
     query.placeholder = t('search.commune');
 
@@ -178,7 +175,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
       <span>${t('map.display')}</span>
       <div class="maplibre-view-buttons">
         <button type="button" data-map-view="impact" aria-pressed="true">${t('map.impact')}</button>
-        <button type="button" data-map-view="integrator" aria-pressed="false">${t('common.integrator')}</button>
+        <button type="button" data-map-view="integrator" aria-pressed="false">${label(t('common.integrator'),'Integrator')}</button>
         <button type="button" data-map-view="software" aria-pressed="false">${t('map.software')}</button>
       </div>`;
     toolbar.append(viewSwitch);
@@ -209,6 +206,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   function syncMapUrl() {
     const params = new URLSearchParams(window.location.search);
     params.set('view', 'map');
+    if(selectedId)params.set('mapCommune',selectedId);else params.delete('mapCommune');
     const mq = query?.value.trim();
     if (mq) params.set('mq', mq); else params.delete('mq');
     params.delete('mapCanton');
@@ -295,14 +293,6 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     renderMetricMap('mapLibreActiveMap', row => row.market === 'Welsch' && ACTIVE_TERRITORIES.has(row.canton));
   }
 
-  function lv95ToWgs84(easting, northing) {
-    const y = (Number(easting) - 2600000) / 1000000;
-    const x = (Number(northing) - 1200000) / 1000000;
-    const lon = 2.6779094 + 4.728982 * y + 0.791484 * y * x + 0.1306 * y * x * x - 0.0436 * y * y * y;
-    const lat = 16.9023892 + 3.238272 * x - 0.270978 * y * y - 0.002528 * x * x - 0.0447 * y * y * x - 0.0140 * x * x * x;
-    return [lon * 100 / 36, lat * 100 / 36];
-  }
-
   function parsePathRings(d) {
     const tokens = String(d || '').match(/[MLZ]|-?\d+(?:\.\d+)?/gi) || [];
     const rings = [];
@@ -344,7 +334,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
 
   function municipalityFeature(shape, lookup) {
     const commune = lookup.get(String(shape.id));
-    const shapeGeometry = geometryFromRings(parsePathRings(shape.d));
+    const shapeGeometry = shape.geometry?projectGeometry(shape.geometry):geometryFromRings(parsePathRings(shape.d));
     if (!shapeGeometry) return null;
     return {
       type: 'Feature', id: String(shape.id),
@@ -362,7 +352,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   }
 
   function cantonFeature(shape) {
-    const shapeGeometry = geometryFromRings(parsePathRings(shape.d));
+    const shapeGeometry = shape.geometry?projectGeometry(shape.geometry):geometryFromRings(parsePathRings(shape.d));
     return shapeGeometry ? { type: 'Feature', id: String(shape.code), properties: { code: String(shape.code) }, geometry: shapeGeometry } : null;
   }
 
@@ -378,6 +368,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   }
 
   function pointFeature(feature, commune) {
+    const sourceShape=geometry?.municipalities.find(s=>String(s.id)===String(commune?.id));
     const points = coordinatesOf(feature?.geometry);
     if (!points.length || !commune) return null;
     const lngs = points.map(point => point[0]);
@@ -389,7 +380,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
         population: Number(commune.expectedPopulation || 0), isPrime: Boolean(commune.isPrime),
         isInnosolv: isInnosolv(commune), hasEadmin: Boolean(commune.products?.includes('eAdmin'))
       },
-      geometry: { type: 'Point', coordinates: [(Math.min(...lngs) + Math.max(...lngs)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2] }
+      geometry: { type: 'Point', coordinates: sourceShape?.point?lv95ToWgs84(...sourceShape.point):[(Math.min(...lngs)+Math.max(...lngs))/2,(Math.min(...lats)+Math.max(...lats))/2] }
     };
   }
 
@@ -409,24 +400,19 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     cantonGeoJSON = { type: 'FeatureCollection', features: (geometry?.cantons || []).map(cantonFeature).filter(Boolean) };
   }
 
-  const mapFallback = '#182534';
-  const mapPalettes = {
-    integrator: { Prime: '#289cff', Ofisa: '#f08a4b', T2i: '#8c6cff', SIEN: '#36bca5', Ciges: '#e76369', Talus: '#d7a941', Data: '#d15fa4', OBT: '#78bc62', Abraxas: '#4f7fd5', Axians: '#43a6b5', Epsitec: '#b271d7', SIACG: '#cf7354' },
-    software: { innosolvcity: '#289cff', Calvin: '#f08a4b', Citizen: '#8c6cff', ETIC: '#36bca5', BDI: '#e76369', 'Crésus': '#d7a941', Urbanus: '#d15fa4', Epsilon: '#78bc62', Ruf: '#4f7fd5' }
-  };
-
+  const mapFallback = '#a9b3bb';
   function paletteExpression(key, palette) {
     const values = Object.entries(palette || {}).flatMap(([name, color]) => [name, color]);
     return ['match', ['get', key], ...values, mapFallback];
   }
 
   function fillColorExpression() {
-    if (mapPerspective === 'impact') return ['case', ['==', ['get', 'isPrime'], true], '#1596e6', '#d8e1e6'];
+    if (mapPerspective === 'impact') return ['case', ['==', ['get', 'isPrime'], true], '#187bbf', '#c6d0d7'];
     return paletteExpression(mapMode === 'software' ? 'software' : 'integrator', mapPalettes[mapMode]);
   }
 
   function fillOpacityExpression() {
-    return mapPerspective === 'impact' ? ['case', ['==', ['get', 'isPrime'], true], 0.54, 0.09] : 0.72;
+    return mapPerspective === 'impact' ? ['case', ['==', ['get', 'isPrime'], true], 0.60, 0.15] : 0.50;
   }
 
   function syncMapData() {
@@ -434,28 +420,24 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     buildGeoJSON();
     map?.getSource('municipalities')?.setData(municipalityGeoJSON);
     map?.getSource('municipality-points')?.setData(pointGeoJSON);
-    map?.getSource('cantons')?.setData(cantonGeoJSON);
-    map?.getSource('country-border')?.setData(countryBorderGeoJSON);
+
   }
 
   function syncLayerFilters() {
-    if (!map || !map.isStyleLoaded()) return;
+    if(!map||!mapReady)return;
     for (const id of ['municipalities-fill', 'municipalities-line', 'municipality-labels']) {
       if (map.getLayer(id)) map.setFilter(id, null);
     }
-    if (map.getLayer('prime-halo')) map.setFilter('prime-halo', ['==', ['get', 'isPrime'], true]);
-    if (map.getLayer('prime-core')) map.setFilter('prime-core', ['==', ['get', 'isPrime'], true]);
-    if (map.getLayer('innosolv-dots')) map.setFilter('innosolv-dots', ['==', ['get', 'isInnosolv'], true]);
-    if (map.getLayer('eadmin-dots')) map.setFilter('eadmin-dots', ['all', ['==', ['get', 'hasEadmin'], true], ['==', ['get', 'isPrime'], true]]);
     if (map.getLayer('municipality-selected')) map.setFilter('municipality-selected', ['==', ['get', 'id'], selectedId || '__none__']);
   }
 
   function syncStyle({ fit = false } = {}) {
-    if (!map || !map.isStyleLoaded()) return;
+    renderLegend();if(fallback){fallback.style(mapPerspective,mapMode);return;}
+    if(!map||!mapReady)return;
     syncMapData();
     map.setPaintProperty('municipalities-fill', 'fill-color', fillColorExpression());
     map.setPaintProperty('municipalities-fill', 'fill-opacity', fillOpacityExpression());
-    for (const id of ['prime-halo', 'prime-core', 'innosolv-dots', 'eadmin-dots']) {
+    for (const id of ['market-points']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', mapPerspective === 'impact' ? 'visible' : 'none');
     }
     syncLayerFilters();
@@ -466,7 +448,8 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   function boundsFromBox(box) {
     const [x, y, w, h] = box.map(Number);
     const points = [lv95ToWgs84(x, -y), lv95ToWgs84(x + w, -y), lv95ToWgs84(x + w, -(y + h)), lv95ToWgs84(x, -(y + h))];
-    return [[Math.min(...points.map(p => p[0])), Math.min(...points.map(p => p[1]))], [Math.max(...points.map(p => p[0])), Math.max(...points.map(p => p[1]))]];
+    const limits=points.reduce((a,p)=>[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])],[Infinity,Infinity,-Infinity,-Infinity]);
+    return [[limits[0],limits[1]],[limits[2],limits[3]]];
   }
 
   function boundsFromFeatures(features) {
@@ -514,25 +497,18 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   }
 
   function addLayers() {
-    const [x, y, w, h] = geometry.meta.viewBox;
-    const imageCoordinates = [lv95ToWgs84(x, -y), lv95ToWgs84(x + w, -y), lv95ToWgs84(x + w, -(y + h)), lv95ToWgs84(x, -(y + h))];
-    map.addSource('swisstopo-base', { type: 'image', url: RASTER_URL, coordinates: imageCoordinates });
-    map.addLayer({ id: 'swisstopo-base', type: 'raster', source: 'swisstopo-base', paint: { 'raster-opacity': 1, 'raster-brightness-min': 0.24, 'raster-brightness-max': 0.98, 'raster-contrast': -0.15, 'raster-saturation': -0.08 } });
+    map.addSource('swisstopo-base',{type:'raster',tiles:['https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swisstlm3d-karte-grau/default/current/3857/{z}/{x}/{y}.png'],tileSize:256,minzoom:5,maxzoom:18,attribution:'© swisstopo'});
+    map.addLayer({id:'swisstopo-base',type:'raster',source:'swisstopo-base',paint:{'raster-opacity':1,'raster-saturation':-1,'raster-resampling':'linear'}});
     map.addSource('municipalities', { type: 'geojson', data: municipalityGeoJSON, promoteId: 'id' });
     map.addLayer({ id: 'municipalities-fill', type: 'fill', source: 'municipalities', paint: { 'fill-color': fillColorExpression(), 'fill-opacity': fillOpacityExpression() } });
-    map.addLayer({ id: 'municipalities-line', type: 'line', source: 'municipalities', paint: { 'line-color': 'rgba(236,247,252,.98)', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.08, 8, 0.25, 10, 0.68, 12, 0.94], 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.22, 8, 0.42, 10, 0.9, 12, 1.5] } });
-    map.addSource('cantons', { type: 'geojson', data: cantonGeoJSON });
-    map.addLayer({ id: 'cantons-border-casing', type: 'line', source: 'cantons', paint: { 'line-color': 'rgba(13,28,39,.86)', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.8, 9, 3.5, 12, 4.6], 'line-opacity': 0.82 } });
-    map.addLayer({ id: 'cantons-border', type: 'line', source: 'cantons', paint: { 'line-color': 'rgba(242,249,252,.96)', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.9, 9, 1.25, 12, 1.85], 'line-opacity': 0.92 } });
-    map.addSource('country-border', { type: 'geojson', data: countryBorderGeoJSON });
-    map.addLayer({ id: 'country-border-casing', type: 'line', source: 'country-border', paint: { 'line-color': 'rgba(5,15,24,.98)', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5.2, 9, 6.4, 12, 8.0], 'line-opacity': 0.96 } });
-    map.addLayer({ id: 'country-border', type: 'line', source: 'country-border', paint: { 'line-color': 'rgba(111,203,255,.99)', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.0, 9, 2.7, 12, 3.5], 'line-opacity': 0.99 } });
+    const boundaries=geometry.boundaries;
+    for(const [id,g,color,width] of [['municipalities-line',boundaries.municipalities,'#637887',.7],['cantons-border',boundaries.cantons,'#344d60',1.5],['country-border',boundaries.country,'#243c4f',2.1]]){
+      map.addSource(id,{type:'geojson',data:{type:'Feature',properties:{},geometry:projectGeometry(g)}});
+      map.addLayer({id,type:'line',source:id,paint:{'line-color':color,'line-width':['interpolate',['linear'],['zoom'],6,width*.5,11,width,14,width*1.3],'line-opacity':.85}});
+    }
     map.addSource('municipality-points', { type: 'geojson', data: pointGeoJSON, promoteId: 'id' });
-    map.addLayer({ id: 'prime-halo', type: 'circle', source: 'municipality-points', filter: ['==', ['get', 'isPrime'], true], paint: { 'circle-color': '#159cff', 'circle-opacity': 0.12, 'circle-blur': 0.68, 'circle-radius': ['interpolate', ['linear'], ['get', 'population'], 0, 11, 10000, 18, 100000, 29, 500000, 43] } });
-    map.addLayer({ id: 'prime-core', type: 'circle', source: 'municipality-points', filter: ['==', ['get', 'isPrime'], true], paint: { 'circle-color': '#087bc4', 'circle-opacity': 0.92, 'circle-stroke-color': 'rgba(229,247,255,.85)', 'circle-stroke-width': 0.6, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.4, 10, 4.2, 13, 6.5] } });
-    map.addLayer({ id: 'innosolv-dots', type: 'circle', source: 'municipality-points', filter: ['==', ['get', 'isInnosolv'], true], paint: { 'circle-color': ['case', ['==', ['get', 'isPrime'], true], '#44dc98', 'rgba(247,250,252,.92)'], 'circle-stroke-color': '#31be7f', 'circle-stroke-width': ['case', ['==', ['get', 'isPrime'], true], 1.1, 2.1], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.8, 10, 4.2, 13, 6] } });
-    map.addLayer({ id: 'eadmin-dots', type: 'circle', source: 'municipality-points', filter: ['all', ['==', ['get', 'hasEadmin'], true], ['==', ['get', 'isPrime'], true]], paint: { 'circle-color': '#e52332', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.4, 10, 4, 13, 5.8] } });
-    map.addLayer({ id: 'municipality-labels', type: 'symbol', source: 'municipality-points', minzoom: 9.2, layout: { 'text-field': ['get', 'name'], 'text-font': ['Open Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9.2, 10, 11, 11.5, 13, 13], 'text-offset': [0, 0.95], 'text-anchor': 'top', 'text-max-width': 8, 'text-allow-overlap': false, 'text-ignore-placement': false }, paint: { 'text-color': '#f7fbfd', 'text-halo-color': 'rgba(13,25,34,.95)', 'text-halo-width': 1.35, 'text-halo-blur': 0.25 } });
+    map.addLayer({id:'market-points',type:'circle',source:'municipality-points',filter:['any',['==',['get','isPrime'],true],['==',['get','isInnosolv'],true]],paint:{'circle-color':['case',['==',['get','isPrime'],true],'#187bbf','#36805a'],'circle-stroke-color':['case',['==',['get','hasEadmin'],true],'#bd293c','#fff'],'circle-stroke-width':1.5,'circle-radius':['interpolate',['linear'],['zoom'],6,3,10,4,13,5]}});
+    map.addLayer({ id: 'municipality-labels', type: 'symbol', source: 'municipality-points', minzoom: 9.2, layout: { 'text-field': ['get', 'name'], 'text-font': ['Arial'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9.2, 12, 11, 13, 13, 14], 'text-offset': [0, 0.95], 'text-anchor': 'top', 'text-max-width': 8, 'text-allow-overlap': false, 'text-ignore-placement': false }, paint: { 'text-color': '#20384a', 'text-halo-color': 'rgba(255,255,255,.97)', 'text-halo-width': 1.5, 'text-halo-blur': 0 } });
     map.addLayer({ id: 'municipality-selected', type: 'line', source: 'municipalities', filter: ['==', ['get', 'id'], '__none__'], paint: { 'line-color': '#ff7047', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 13, 4.2], 'line-opacity': 0.96 } });
     applyMapBounds();
     syncStyle({ fit: true });
@@ -556,7 +532,8 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
 
   function selectMunicipality(id) {
     selectedId = String(id || '');
-    syncLayerFilters();
+    const row=all.find(r=>String(r.id)===selectedId);if(row)query.value=row.name;
+    syncLayerFilters();renderSelection(row);syncMapUrl();
   }
 
   function showClickPopup(commune, lngLat) {
@@ -604,6 +581,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   }
 
   async function ensureMapLibre() {
+    if(fallback)return fallback;
     if (map) {
       setTimeout(() => { map.resize(); applyMapBounds(); }, 0);
       return map;
@@ -613,8 +591,8 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     loadingPromise = (async () => {
       ensureMetrics();
       ensureStage();
-      const [, , officialBorder] = await Promise.all([waitForData(), ensureGeometry(), countryBorderPromise]);
-      countryBorderGeoJSON = officialBorder;
+      await Promise.all([waitForData(),ensureGeometry()]);
+      countryBorderGeoJSON={type:'Feature',properties:{},geometry:projectGeometry(geometry.boundaries.country)};
       if (!all.length) throw new Error('Données communales indisponibles.');
       syncToolbarFromUrl();
       syncMetrics();
@@ -624,8 +602,8 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
 
       map = new maplibregl.Map({
         container: document.getElementById('primeMapLibre'),
-        style: { version: 8, glyphs: GLYPHS_URL, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#26343f' } }] },
-        center: [6.75, 46.65], zoom: 7.25, attributionControl: false,
+        style: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#26343f' } }] },
+        center: [6.75, 46.65], zoom: 7.25, maxZoom:16, attributionControl:true,
         dragRotate: false, pitchWithRotate: false, renderWorldCopies: false, maxBounds: swissBounds()
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), 'top-right');
@@ -633,8 +611,10 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
       map.touchZoomRotate.disableRotation();
 
       map.on('load', () => {
+        mapReady=true;
         addLayers();
         bindInteractions();
+        const target=mapTarget(all,location.href);if(target)focusCommune(target);
         syncMetrics();
         renderMetricMaps();
 
@@ -651,9 +631,12 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
       return map;
     })().catch(error => {
       const loading = document.getElementById('mapLibreLoading');
-      if (loading) loading.innerHTML = `<div class="maplibre-error">${t('common.mapFailed')}<br>${html(error?.message || error)}</div>`;
-      loadingPromise = null;
-      throw error;
+      if(geometry&&all.length){
+        fallback=createFallbackMap(document.getElementById('primeMapLibre'),{geometry,rows:all,label,onSelect:row=>{selectMunicipality(row.id);fallback.focus(row.id);},perspective:mapPerspective,mode:mapMode});
+        if(loading)loading.hidden=true;renderLegend();const target=mapTarget(all,location.href);if(target){if(geometry.municipalities.some(s=>String(s.id)===String(target.id))){selectMunicipality(target.id);fallback.focus(target.id);}else renderSelection(target,true);}return fallback;
+      }
+      if(loading)loading.innerHTML=`<div class="maplibre-error">${t('common.mapFailed')}<br>${html(error?.message||error)}</div>`;
+      loadingPromise=null;throw error;
     });
 
     return loadingPromise;
@@ -709,16 +692,14 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   }
 
   function focusCommune(commune) {
-    if (!commune) return;
-    query.value = commune.name;
-    closeSuggestions();
-    ensureMapLibre().then(() => {
-      const point = pointGeoJSON?.features?.find(feature => String(feature.properties.id) === String(commune.id));
-      if (!point) return;
-      map.easeTo({ center: point.geometry.coordinates, zoom: Math.max(map.getZoom(), 11), duration: 520 });
-      showClickPopup(commune, point.geometry.coordinates);
-      syncMapUrl();
-    }).catch(() => {});
+    if(!commune)return;query.value=commune.name;closeSuggestions();
+    ensureMapLibre().then(()=>{
+      const apply=()=>{const feature=municipalityGeoJSON?.features.find(f=>String(f.id)===String(commune.id)),point=pointGeoJSON?.features.find(f=>String(f.id)===String(commune.id));
+        if(!feature||!point){renderSelection(commune,true);return;}
+        if(fallback){selectMunicipality(commune.id);fallback.focus(commune.id);return;}
+        map.fitBounds(boundsOf(feature.geometry),{padding:60,maxZoom:12,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:520});showClickPopup(commune,point.geometry.coordinates);};
+      if(fallback||mapReady)apply();else map?.once('load',apply);
+    }).catch(()=>renderSelection(commune,true));
   }
 
   function chooseSuggestion(index) {
@@ -727,7 +708,7 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   }
 
   function bindSearch() {
-    query.addEventListener('input', event => { renderSuggestions(event.currentTarget.value); syncMapUrl(); });
+    query.addEventListener('input', event => { selectedId='';fallback?.focus('');clickPopup?.remove();syncLayerFilters();renderSelection();renderSuggestions(event.currentTarget.value); syncMapUrl(); });
     query.addEventListener('focus', event => renderSuggestions(event.currentTarget.value));
     query.addEventListener('blur', () => window.setTimeout(closeSuggestions, 120));
     query.addEventListener('keydown', event => {
@@ -744,6 +725,17 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     }, true);
   }
 
+  function renderSelection(row=null,unavailable=false){
+    if(!selectionStatus){selectionStatus=document.createElement('div');selectionStatus.className='map-selection';selectionStatus.setAttribute('role','status');panel.querySelector('.maplibre-toolbar')?.after(selectionStatus);}
+    selectionStatus.replaceChildren();if(!row)return;
+    const text=document.createElement('span');text.textContent=`${row.name} · ${row.canton} · OFS ${row.id}`+(unavailable?' · '+label('Contour hors du périmètre disponible','Grenze ausserhalb des verfügbaren Bereichs'):'');
+    const clear=document.createElement('button');clear.type='button';clear.textContent=label('Effacer la sélection','Auswahl aufheben');clear.onclick=()=>{selectedId='';query.value='';clickPopup?.remove();fallback?.focus('');syncLayerFilters();renderSelection();syncMapUrl();};const fiche=document.createElement('button');fiche.type='button';fiche.textContent=label('Ouvrir la fiche','Gemeindedetails');fiche.onclick=()=>{if(typeof openDrawer==='function')openDrawer(row);};selectionStatus.append(text,fiche,clear);
+  }
+  function renderLegend(){
+    if(!legend){legend=document.createElement('div');legend.className='map-legend';legend.setAttribute('aria-label',label('Légende','Legende'));panel.querySelector('.maplibre-toolbar')?.after(legend);}
+    const items=mapPerspective==='impact'?[[label('Client Prime','Prime-Kunde'),'#187bbf'],[label('Autre commune','Andere Gemeinde'),'#c6d0d7'],[label('innosolv · autre intégrateur','innosolv · anderer Integrator'),'#36805a'],['eAdmin','#bd293c']]:Object.entries(mapPalettes[mapMode]??{}).filter(([name])=>all.some(r=>r[mapMode]===name));
+    legend.setAttribute('aria-label',label('Légende','Legende'));legend.replaceChildren();for(const [name,color] of [...items,[label('Sélection','Auswahl'),'#d24b22']]){const item=document.createElement('span'),dot=document.createElement('i');dot.style.backgroundColor=color;dot.setAttribute('aria-hidden','true');item.append(dot,document.createTextNode(name));legend.append(item);}
+  }
   function syncViewSelection() {
     if (!viewButtons.length) return;
     const value = activeView;
@@ -784,18 +776,20 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
   });
 
   document.querySelector('[data-view="map"]')?.addEventListener('click', () => {
-    ensureMapLibre().then(() => setTimeout(() => { map?.resize(); applyMapBounds(); fitCountryScope(); }, 100)).catch(() => {});
+    ensureMapLibre().then(() => setTimeout(() => { map?.resize();applyMapBounds();const target=mapTarget(all,location.href);if(target)focusCommune(target);else fitCountryScope(); }, 100)).catch(() => {});
   });
 
   document.addEventListener('prime-language-change', () => {
-    query.placeholder = t('search.commune');
+    renderLegend();renderSelection(all.find(r=>String(r.id)===selectedId));fallback?.language();
+    const credit=panel.querySelector('.map-source-credit');if(credit)credit.textContent=label('© swisstopo · limites 2026','© swisstopo · Grenzen 2026');
+    query.placeholder = t('search.commune');query.setAttribute('aria-label',t('search.commune'));
     const switcher = panel.querySelector('.maplibre-view-switch');
     if (switcher) {
       switcher.setAttribute('aria-label', t('map.chooseView'));
       switcher.querySelector('span').textContent = t('map.display');
       for (const [view,key] of [['impact','map.impact'],['integrator','common.integrator'],['software','map.software']]) {
         const button = switcher.querySelector(`[data-map-view="${view}"]`);
-        if (button) button.textContent = t(key);
+        if(button)button.textContent=view==='integrator'?label(t(key),'Integrator'):t(key);
       }
     }
     if (metrics) {
@@ -814,9 +808,11 @@ import {t, number, date, locale} from './core/i18n.js?v=20261216-ux-r2';
     hoverPopup?.remove();
   });
 
+  window.addEventListener('popstate',()=>{const target=mapTarget(all,location.href);if(target)focusCommune(target);});
   window.addEventListener('resize', () => {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
+      if(fallback){fallback.resize();return;}
       if (!map) return;
       map.resize();
       applyMapBounds();
