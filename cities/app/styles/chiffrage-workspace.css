@@ -432,3 +432,15 @@ body:has(#chiffrageView:not([hidden]) .chiffrage-editor) { overflow-x:clip;overf
 .chiffrage-guidance-actions span { color:var(--skin-secondary);font-size:14px; }
 .chiffrage-guidance summary { cursor:pointer;min-height:44px;display:list-item;align-content:center; }
 @media (max-width:900px) { .chiffrage-guidance-item { align-items:stretch;flex-direction:column;gap:8px; } }
+
+/* Publication state is visible alongside the save/share controls on every tab. */
+.chiffrage-publication{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin:0 0 1rem;padding:1rem 1.25rem;border:1px solid #dca85b;border-left:4px solid #dca85b;border-radius:12px;background:color-mix(in srgb,#dca85b 10%,var(--quote-surface));color:var(--skin-text);font-size:14px;min-width:0}
+.chiffrage-publication.is-current{border-color:#74bc9b;background:color-mix(in srgb,#74bc9b 8%,var(--quote-surface))}
+.chiffrage-publication p{margin:.35rem 0;overflow-wrap:anywhere}
+.chiffrage-publication strong{font-size:16px}
+.chiffrage-publication-actions{display:flex;flex-wrap:wrap;gap:.5rem;flex-shrink:0;max-width:40%;justify-content:flex-end}
+.chiffrage-publication-delta{font-weight:700;font-variant-numeric:tabular-nums}
+.chiffrage-publication summary{cursor:pointer;margin-top:.5rem}
+.chiffrage-publication-link-state{margin:.5rem 0;font-size:14px;font-weight:700;color:var(--skin-warning,#ffc878)}
+.chiffrage-publication-link-state.is-current{color:var(--skin-success,#8bdbb6)}
+@media(max-width:767px){.chiffrage-publication{flex-direction:column;padding:1rem}.chiffrage-publication-actions{max-width:100%;justify-content:flex-start}.chiffrage-share-actions{flex-wrap:wrap}.chiffrage-share-link-heading{flex-wrap:wrap}}

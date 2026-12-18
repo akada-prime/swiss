@@ -1,3 +1,4 @@
+import {comparePublicOffers,latestPublication} from '../../app/offer/publication-data.js';
 // Isolated real editor with synthetic API responses. No live quote data or credential.
 import {calculateQuote} from '../../app/chiffrage/calculate.js';
 import {publicOfferFromSaved} from '../../supabase/functions/chiffrage/client-projection.mjs';
@@ -28,7 +29,7 @@ input.partners=[{family:'partenaires',category:'license',item_code:'partner-demo
 if(query.get('surface')==='client'){input.hosting.synergy=true;input.investmentTarget=100000;}
 input.client_options=catalog.parameters.prime_options.slice(1).map(row=>({key:'prime/Options/'+row.item_code,label_fr:row.label_fr,label_de:row.label_de,days:row.days,benefit_fr:'',description_fr:''}));
 input.module_groups={'prime/Options/prime-demo':'Options interfaces','prime/Options/prime-option-0':'Options interfaces','prime/Options/prime-option-1':'Options ProConcept'};
-let saved={id:'synthetic',title:'Commune de démonstration — Variante de recette',commune_name:input.name,bfs_id:5744,population:1200,canton:'VD',current_revision:1,workflow_stage:0,save_number:0,snapshot:{revision:1,input,catalog_versions:{commercial:'synthetic'},result:calculateQuote(input,catalog)}};
+let saved={id:'synthetic',title:'Commune de démonstration — Variante de recette',commune_name:input.name,bfs_id:5744,population:input.dimensions.population,canton:'VD',current_revision:1,workflow_stage:0,save_number:0,snapshot:{revision:1,input,catalog_versions:{commercial:'synthetic'},result:calculateQuote(input,catalog)}};
 if(query.get('surface')==='history'){
  saved={...saved,source_kind:'historical',historical_key:'synthetic-won',archived:true,archive_reason:'won',workflow_stage:2};
  input.historical={schema_version:1,scope:'ERP de démonstration · options hors périmètre',official:{investment:123456,annual:23456,tco:null,basis:'Totaux officiels synthétiques.'},metrics:{population:1200,licensedPopulation:1500,meters:500,employees:20,effort:{days:23.5,amount:100000}},metric_labels:{population:'Habitants',effort:'Toutes prestations'},margin_evidence:[{cell:'Calcul!M5',value:.25,formula:'=1/4'}],modules:[{source:'Calcul!25',label:'Module de démonstration',days:1,annual_pa:500,annual_pv:800}],discrepancies:['Total PDF conservé malgré un écart de calcul.'],sources:[{name:'offre-historique.pdf',library_id:'libfile_synthetic',role:'PDF officiel'}]};
@@ -47,6 +48,9 @@ if(query.get('reuse')==='1'){
 }
 if(query.get('locked')==='client')saved.workflow_stage=2;
 if(query.get('locked')==='archive'){saved.archived=true;saved.archive_reason='won';}
+const publicationPayload=publicOfferFromSaved(saved,catalog);
+if(query.get('publication')==='stale'){publicationPayload.amounts.investment-=15000;saved.current_revision=23;saved.snapshot.revision=23;}
+const publications=[{id:'synthetic-link',public_slug:'ballaigues-vd/v1.0r17',public_version:'v1.0',revision:17,open_count:0,payload:publicationPayload}];
 window.SUPABASE_URL='https://synthetic.invalid';
 window.PrimeCommunesRuntime={escapeHtml:value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),rows:[{id:5744,name:input.name,canton:'VD',...(query.get('guidance')==='1'?{populationReference:{value:953,source:'OFS / STATPOP',year:2025,referenceDate:'2025-12-31'}}:{})}]};
 window.openDrawer=()=>{};
@@ -69,8 +73,11 @@ window.fetch=async(url,options={})=>{
   else if(action==='board')data={version:saved.workflow_version??1,column_titles:columnTitles,quotes:[saved]};
   else if(action==='moveQuote'){const body=JSON.parse(options.body);saved.workflow_stage=body.stage;saved.workflow_version=(saved.workflow_version??1)+1;data={version:saved.workflow_version,column_titles:columnTitles};}
   else if(action==='renameColumn'){const body=JSON.parse(options.body);columnTitles[body.column]=body.title;saved.workflow_version=(saved.workflow_version??1)+1;data={version:saved.workflow_version,column_titles:columnTitles};}
-  else if(action==='sharedOffers')data=[{id:'synthetic-link',public_slug:'A'.repeat(43),public_version:'v1.0',revision:1,open_count:0}];
-  else if(action==='save'){const body=JSON.parse(options.body);saved.snapshot={...saved.snapshot,input:body.input,result:calculateQuote(body.input,catalog)};saved.current_revision++;saved.save_number++;data={id:saved.id,revision:saved.current_revision,save_number:saved.save_number};}
+  else if(action==='sharedOffers')data=publications;
+  else if(action==='publicationState'){const current=publicOfferFromSaved(saved,catalog),latest=latestPublication(publications);data={saved_revision:saved.current_revision,saved_offer:current,links:publications.map(row=>({...row,comparison:comparePublicOffers(current,row.payload)})),reference:latest?{link_id:latest.id,offer:latest.payload}:null};}
+  else if(action==='publishOffer'){const body=JSON.parse(options.body);if(body.expected_revision!==saved.current_revision)return new Response(JSON.stringify({error:'Revision conflict',code:'publicationConflict'}),{status:409});const row={id:'link-'+saved.current_revision,revision:saved.current_revision,public_slug:'ballaigues-vd/v1.0r'+saved.current_revision,public_version:'v1.0',open_count:0,payload:publicOfferFromSaved(saved,catalog)};publications.unshift(row);data=row;}
+  else if(action==='setOfferActive'){const body=JSON.parse(options.body),row=publications.find(row=>row.id===body.link_id);row.revoked_at=body.active?null:new Date().toISOString();data=row;}
+  else if(action==='save'){const body=JSON.parse(options.body);saved.snapshot={...saved.snapshot,input:body.input,result:calculateQuote(body.input,catalog)};saved.population=body.input.dimensions.population;saved.current_revision++;saved.snapshot.revision=saved.current_revision;saved.save_number++;data={id:saved.id,revision:saved.current_revision,save_number:saved.save_number};}
   else return new Response(JSON.stringify({error:'Fixture action unavailable'}),{status:400});
   return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
  }

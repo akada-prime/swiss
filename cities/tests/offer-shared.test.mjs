@@ -77,7 +77,7 @@ test('public module dependency graph cannot load editor, calculations or private
   }
  }
  visit(new URL('../app/client-offer.js',import.meta.url));
- assert.equal(visited.size,9);
+ assert.equal(visited.size,10);
 });
 
 test('banner has one CSS owner, one mark rule, and no independently painted summary',()=>{
@@ -94,9 +94,10 @@ test('banner has one CSS owner, one mark rule, and no independently painted summ
 // This is a DOM sink test, not a browser or a live Ballaigues publication check.
 test('public entry preserves v1/v2 offers, FR/DE, values and confidentiality',async()=>{
  for(const version of [1,2])for(const lang of ['fr-CH','de-CH']){
-  const saved=Object.fromEntries(['document','location','navigator','fetch'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  const saved=Object.fromEntries(['document','location','navigator','fetch','window'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  Object.defineProperty(globalThis,'window',{configurable:true,value:{addEventListener(){},setInterval(){}}});
   let html,finish;const rendered=new Promise(resolve=>finish=resolve);
-  const root={addEventListener(){},set innerHTML(value){html=value;finish();}};
+  const root={querySelector(){return null;},addEventListener(){},set innerHTML(value){html=value;finish();}};
   const response={version,commune:'Ballaigues',bfs_id:5744,canton:'VD',population:1200,quote_title:version===2?'Ballaigues VD v1.0':'Contrôle <test>',revision:4,
    amounts:{investment:107780,annual:37028,tco5y:255892},products:['Abacus'],
    buckets:{solutions:{investment:107780,annual:37028}},lcm:'Gold',

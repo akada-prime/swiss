@@ -1,3 +1,4 @@
+import {comparePublicOffers,activePublication} from '../offer/publication-data.js?v=20261218-publications-r1';
 import {openReuseEditor} from './reuse-editor.js?v=20261217-reuse-r1';
 import {consolidateTechnique} from './reuse.js?v=20261217-reuse-r1';
 import {quoteGuidance,reviewGuidance,keptGuidanceFields} from './guidance-data.js?v=20261217-guidance-r1';
@@ -52,7 +53,7 @@ const runtime = window.PrimeCommunesRuntime;
 const escape = runtime.escapeHtml;
 const endpoint = `${window.SUPABASE_URL}/functions/v1/chiffrage`;
 const sessionKey = 'prime-chiffrage-session';
-const state = { authenticated: false, loaded: false, catalog: null, versions: {},
+const state = { publication:null, publicationKey:null, publicationLoading:false, authenticated: false, loaded: false, catalog: null, versions: {},
   activeVersions: {}, activePrimeOptions: [], teamContacts:[],
   quotes: [], quote: null, draft: null, revision: null, title:'',
   board:{version:1,column_titles:defaultColumns},quoteStage:0,saveNumber:0,mode:'list', message: '', error: false, loading: null,
@@ -82,6 +83,8 @@ const assetUrl = path => new URL(assetPrefix + path, new URL(document.documentEl
 bindDossier(root,{getDraft:()=>state.draft,getTeam:()=>state.teamContacts,setTeam:team=>state.teamContacts=team,label:localLabel,isLocked:()=>quoteReadOnly(),dirty:()=>{state.dirty=true;notice(()=>t('chiffrage.completion.unsaved'));},saveProfile:value=>api('saveTeamContact',value),createProfile:value=>api('createTeamContact',value)});
 const tariffLabel = catalog => [...new Set((catalog?.items??[]).map(item=>item.catalog_version).filter(Boolean))].slice(0,3).join(' · ') || '—';
 const errorMessage = error => {
+  if(error.code==='publicationInactive')return localLabel('Cette révision a déjà un lien inactif. Réactive-le dans les liens client.','Diese Revision hat bereits einen inaktiven Link. In den Kundenlinks aktivieren.');
+  if(error.code==='publicationConflict')return localLabel('Le dossier a changé. Recharge-le avant de publier.','Dossier geändert. Vor Veröffentlichung neu laden.');
   if(error.code==='investmentTargetInvalid'||error.message==='Invalid investment target'||error.message==='Investment target exceeds gross')return localLabel('La cible doit être comprise entre 0 et l’investissement brut.','Der Zielpreis muss zwischen 0 und der Bruttoinvestition liegen.');
   if(error.code==='investmentDiscountInvalid'||error.message==='Invalid investment discount')return localLabel('La remise doit être comprise entre 0 et l’investissement brut, au centime près.','Der Rabatt muss zwischen 0 und der Bruttoinvestition liegen, auf Rappen genau.');
   if(error.code==='historicalLocked')return 'Reprise historique : chiffres verrouillés ; seul le nom est modifiable.';
@@ -1065,6 +1068,40 @@ async function renderArchives(){
   root.innerHTML=quoteNavigation('archives')+`<section class="comparison-page"><div class="comparison-heading"><div><h2>${localLabel('Archives','Archiv')}</h2><p class="chiffrage-helper">${localLabel('Les dossiers sont conservés avec leurs offres et leurs liens.','Die Dossiers bleiben mit Angeboten und Links erhalten.')}</p></div><button class="pc-ui-back" type="button" data-action="list">${localLabel('Retour aux chiffrages','Zurück zu den Kalkulationen')}</button></div><p class="chiffrage-status" role="status"></p><div class="archive-filters"><label class="archive-search">${localLabel('Rechercher un dossier archivé','Archiviertes Dossier suchen')}<input type="search" data-archive-search></label><label>${localLabel('Motif','Grund')}<select data-archive-filter><option value="">${localLabel('Tous les motifs','Alle Gründe')}</option>${archiveReasonOptions('',localLabel)}</select></label></div><div class="archive-list">${rows.map(row=>`<article class="archive-row" data-archive-row data-archive-reason="${archiveReason(row)}"><div><h3>${escape(row.title)}</h3><p>${escape(row.commune_name)} · ${escape(state.board.column_titles[quoteStage(row)])} · ${number(row.population)} ${localLabel('habitants','Einwohner')}</p></div>${isHistorical(row)?`<p>Reprise historique · Flammes 🔥 · 🔒</p>`:`<label class="archive-reason-field">${localLabel('Motif de l’archive','Archivgrund')}<select data-archive-reason data-id="${escape(row.id)}">${archiveReasonOptions(archiveReason(row),localLabel)}</select></label>`}<div><button class="chiffrage-button" type="button" data-action="open" data-id="${escape(row.id)}">${localLabel('Ouvrir','Öffnen')}</button>${isHistorical(row)?'':`<button class="chiffrage-button" type="button" data-action="restoreArchive" data-id="${escape(row.id)}">${localLabel('Restaurer','Wiederherstellen')}</button>`}</div></article>`).join('')||`<p>${localLabel('Aucun dossier archivé.','Keine archivierten Dossiers.')}</p>`}</div></section>`;
 }
 
+let publicationRequest=0;
+function draftPublicOffer(){
+  try{const result=calculateQuote(state.draft,state.catalog);return result.status==='incomplete'?null:offerFromDraft(state.draft,result,state.catalog,{title:state.title,revision:state.revision});}catch{return null;}
+}
+function draftPublicationComparison(){return comparePublicOffers(draftPublicOffer(),state.publication?.reference?.offer);}
+function publicationNeedsSave(){return state.dirty||comparePublicOffers(draftPublicOffer(),state.publication?.saved_offer).state!=='same';}
+const publicationChangeLabels={identity:['Projet et habitants','Projekt und Einwohner'],scope:['Modules retenus','Gewählte Module'],options:['Options proposées','Angebotene Optionen'],services:['LCM et hébergement','LCM und Hosting'],contacts:['Interlocuteurs','Ansprechpersonen'],comment:['Commentaire client','Kundenkommentar'],date:["Date de l’offre",'Angebotsdatum'],prices:['Chiffrage détaillé','Detaillierte Kalkulation']};
+function publicationBanner(){
+  if(!state.quote)return '';
+  const p=state.publication,key=`${state.quote}/${state.revision}`,valid=state.publicationKey===key;
+  const unknown=!valid||!p,external=valid&&p&&p.saved_revision!==state.revision;
+  const comparison=draftPublicationComparison(),row=p?.links?.find(row=>row.id===p.reference?.link_id);
+  const same=!unknown&&!external&&row&&comparison.state==='same';
+  const title=unknown?localLabel('État du lien client à vérifier','Kundenlink prüfen'):external?localLabel('Ce dossier a changé dans une autre session','Dossier in einer anderen Sitzung geändert'):!row?localLabel('Aucune offre client active','Kein aktives Kundenangebot'):same?localLabel('Lien client à jour','Kundenlink aktuell'):localLabel('Attention : le lien client diffère du chiffrage','Achtung: Kundenlink weicht von der Kalkulation ab');
+  const version=row?`${row.public_version}r${row.revision}`:'';
+  const deltas=comparison.delta?['investment','annual'].filter(k=>Math.abs(comparison.delta[k])>=.005).map(k=>`${k==='investment'?localLabel('Investissement','Investition'):localLabel('Annuel','Jährlich')} : ${comparison.delta[k]>0?'+':''}${money(comparison.delta[k])}${k==='annual'?' / an':''}`).join(' · '):'';
+  return `<section class="chiffrage-publication ${same?'is-current':'is-warning'}" aria-label="${localLabel('Publication client','Kundenveröffentlichung')}"><div><strong>${title}</strong><p>${unknown?localLabel('Le statut n’est pas encore confirmé. Vérifie avant de partager.','Status noch nicht bestätigt. Vor dem Teilen prüfen.'):external?localLabel('Recharge le dossier avant de publier ; tes saisies restent à l’écran.','Dossier vor Veröffentlichung neu laden; deine Eingaben bleiben sichtbar.'):row?escape(version)+' · '+(same?localLabel('Même contenu client, même si les numéros de révision diffèrent.','Gleicher Kundeninhalt, auch bei unterschiedlichen Revisionsnummern.'):localLabel('Le client voit la publication figée, pas tes dernières modifications.','Der Kunde sieht die eingefrorene Veröffentlichung, nicht deine letzten Änderungen.')):localLabel('Enregistrer ne publie pas l’offre.','Speichern veröffentlicht das Angebot nicht.')}</p>${!same&&!unknown&&!external&&deltas?`<p class="chiffrage-publication-delta">${escape(deltas)} · ${localLabel('chiffrage actuel − lien publié','aktuelle Kalkulation − veröffentlichter Link')}</p>`:''}${!same&&row&&!unknown&&!external&&comparison.changes?.length?`<details data-disclosure-key="publication-diff"><summary>${localLabel('Voir les différences','Unterschiede ansehen')}</summary><ul>${comparison.changes.map(key=>`<li>${localLabel(...publicationChangeLabels[key])}</li>`).join('')}</ul></details>`:''}<span data-publication-status role="status"></span></div><div class="chiffrage-publication-actions"><button class="chiffrage-button" data-action="checkPublication">${localLabel('Vérifier','Prüfen')}</button>${row?`<button class="chiffrage-button" data-action="manageShares" data-id="${escape(state.quote)}">${localLabel('Voir les liens','Links ansehen')}</button>`:''}${!same&&!unknown&&!external&&!quoteReadOnly()?`<button class="chiffrage-button primary" data-action="publishCurrentInline" ${comparison.state==='incomplete'?'disabled':''}>${publicationNeedsSave()?localLabel('Enregistrer et publier','Speichern und veröffentlichen'):localLabel('Publier cette version','Diese Version veröffentlichen')}</button>`:''}</div></section>`;
+}
+function refreshPublicationBanner(){
+  const node=root.querySelector('[data-publication-banner]');if(!node||state.mode!=='editor')return;
+  const markup=publicationBanner();if(node.dataset.publicationMarkup===markup)return;node.dataset.publicationMarkup=markup;
+  const opened=node.querySelector('details')?.open;node.innerHTML=markup;if(opened&&node.querySelector('details'))node.querySelector('details').open=true;
+}
+async function refreshPublicationState(){
+  if(!state.quote||state.draft?.historical)return;
+  const id=state.quote,key=`${id}/${state.revision}`,ticket=++publicationRequest;
+  state.publicationLoading=true;
+  try{const data=await api('publicationState',undefined,{id});if(ticket!==publicationRequest||state.quote!==id)return;state.publication=data;state.publicationKey=key;}
+  catch{if(ticket===publicationRequest){state.publication=null;state.publicationKey=key;}}
+  finally{if(ticket===publicationRequest){state.publicationLoading=false;refreshPublicationBanner();}}
+}
+
+
+
 function lineLabel(line) {
   const key=line.family==='prestations_module' ? line.item_code : `${line.family}/${line.product}/${line.item_code}`;
   const item=state.catalog.items.find(item=>moduleId(item)===key);
@@ -1139,13 +1176,14 @@ function renderEditor({resetScroll=false}={}) {
   boardController?.destroy();
   const financialPanel=summary();
   const workflow=quoteReadOnly()?`<p class="chiffrage-readonly-notice" role="status">${state.quoteArchived?localLabel('Dossier archivé · restaure-le depuis Archives pour le modifier.','Archiviertes Dossier · zum Bearbeiten im Archiv wiederherstellen.'):localLabel('Lecture seule · pour modifier ce dossier, déplace sa carte dans le Kanban.','Schreibgeschützt · zum Bearbeiten die Karte im Kanban verschieben.')}</p>`:'';
-  root.innerHTML = `<div class="chiffrage-editor">${workspaceNavigation()}${workspaceActions()}<div class="chiffrage-workspace"><div id="chiffrageContext">${workspaceHero()}</div><div id="chiffrageMobileSummary">${mobileSummary()}</div>${workflow}${workspaceTabs(tabs,state.editorTab,t('chiffrage.workspace.dd4e272518'))}<div data-completion-container>${completionPanel()}</div>${legacy?`<details class="chiffrage-standard-notice" data-disclosure-key="legacy"><summary>${localLabel('Ancien standard · tarifs d’origine conservés','Älterer Standard · ursprüngliche Tarife erhalten')}</summary><p>${localLabel('Cette variante conserve ses tarifs. Tu peux créer une variante avec les références actuelles et tes valeurs saisies.','Diese Variante behält ihre Tarife. Eine neue Variante kann die aktuellen Referenzen mit deinen Eingaben verwenden.')}</p><button class="chiffrage-button" data-action="upgrade">${localLabel('Créer la variante actuelle','Aktuelle Variante erstellen')} →</button></details>`:''}<div class="chiffrage-layout${state.editorTab==='offer'||state.editorTab==='compare'?' chiffrage-layout-wide':''}">
+  root.innerHTML = `<div class="chiffrage-editor">${workspaceNavigation()}${workspaceActions()}<div data-publication-banner>${publicationBanner()}</div><div class="chiffrage-workspace"><div id="chiffrageContext">${workspaceHero()}</div><div id="chiffrageMobileSummary">${mobileSummary()}</div>${workflow}${workspaceTabs(tabs,state.editorTab,t('chiffrage.workspace.dd4e272518'))}<div data-completion-container>${completionPanel()}</div>${legacy?`<details class="chiffrage-standard-notice" data-disclosure-key="legacy"><summary>${localLabel('Ancien standard · tarifs d’origine conservés','Älterer Standard · ursprüngliche Tarife erhalten')}</summary><p>${localLabel('Cette variante conserve ses tarifs. Tu peux créer une variante avec les références actuelles et tes valeurs saisies.','Diese Variante behält ihre Tarife. Eine neue Variante kann die aktuellen Referenzen mit deinen Eingaben verwenden.')}</p><button class="chiffrage-button" data-action="upgrade">${localLabel('Créer la variante actuelle','Aktuelle Variante erstellen')} →</button></details>`:''}<div class="chiffrage-layout${state.editorTab==='offer'||state.editorTab==='compare'?' chiffrage-layout-wide':''}">
     <div class="chiffrage-fields"><div class="chiffrage-tab-panel" id="chiffrage-panel-composer" tabindex="-1" data-tab-panel="composer" ${state.editorTab==='composer'?'':'hidden'}>${composerSection()}</div>
     <div class="chiffrage-tab-panel" id="chiffrage-panel-modules" tabindex="-1" data-tab-panel="modules" ${state.editorTab==='modules'?'':'hidden'}>${productSection()}</div>
     <div class="chiffrage-tab-panel" id="chiffrage-panel-offer" tabindex="-1" data-tab-panel="offer" ${state.editorTab==='offer'?'':'hidden'}><details class="chiffrage-offer-tools" data-disclosure-key="client-comment"><summary>${localLabel(state.draft.client_comment?'Commentaire pour le client':'Ajouter un commentaire pour le client',state.draft.client_comment?'Kommentar für den Kunden':'Kommentar für den Kunden hinzufügen')}</summary><label class="chiffrage-client-comment-editor">${localLabel('Commentaire visible dans l’offre, le lien client et les PDF','Kommentar im Angebot, Kundenlink und in den PDFs')}<textarea data-client-offer-comment rows="5" maxlength="8000" ${quoteReadOnly()?'disabled':''}>${escape(state.draft.client_comment??'')}</textarea><small>${localLabel('Les notes internes restent privées. Pour partager une modification, enregistre puis publie une nouvelle version.','Interne Notizen bleiben privat. Änderungen speichern und eine neue Version veröffentlichen.')}</small></label></details><details class="chiffrage-offer-tools" data-disclosure-key="offer-tools"><summary>${localLabel('Préparer les options','Optionen vorbereiten')} · ${state.draft.client_options?.length??0}</summary><div id="chiffrageOptionEditor">${offerOptionsEditor(state.draft,state.catalog,localLabel,money)}</div></details>${advice('offer')}<div id="chiffrageOffer">${offerSection()}</div><details class="chiffrage-offer-tools" data-disclosure-key="offer-detail"><summary>${localLabel('Détail interne du chiffrage','Interne Kalkulationsdetails')}</summary><div id="chiffrageDetail">${lineDetail()}</div></details></div>
     <div class="chiffrage-tab-panel" id="chiffrage-panel-compare" tabindex="-1" data-tab-panel="compare" ${state.editorTab==='compare'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button></div>${comparisonSection()}</div>
     ${state.internal ? `<div class="chiffrage-tab-panel" id="chiffrage-panel-rates" tabindex="-1" data-tab-panel="rates" ${state.editorTab==='rates'?'':'hidden'}><div class="chiffrage-secondary-heading"><button class="chiffrage-inline" data-editor-tab="composer">← ${localLabel('Revenir au projet','Zum Projekt')}</button><h2>${localLabel('Tarifs et marges','Tarife und Margen')}</h2><p>${localLabel('Ajustements propres à ce chiffrage ; ses références tarifaires restent versionnées.','Anpassungen für diese Kalkulation; ihre Tarifreferenzen bleiben versioniert.')}</p></div><div class="chiffrage-workspace-tools">${catalogButton()}</div>${internalMargins()}${rateInventory()}${state.quote ? `<div class="chiffrage-section"><button class="chiffrage-button" data-action="exportInternal">${t('chiffrage.exportInternal')}</button></div>` : ''}</div>`:''}
     </div><div id="chiffrageSummary">${financialPanel}</div></div></div></div>`;
+  const publicationNode=root.querySelector('[data-publication-banner]');if(publicationNode)publicationNode.dataset.publicationMarkup=publicationBanner();
   if(quoteReadOnly()){root.querySelectorAll('.chiffrage-fields input,.chiffrage-fields select,.chiffrage-fields textarea,.chiffrage-fields button:not([data-scope-toggle])').forEach(node=>{if(!node.closest('[data-tab-panel="compare"]'))node.disabled=true;});}
   for (const node of root.querySelectorAll('details[data-disclosure-key]')) if(disclosureState.has(node.dataset.disclosureKey))node.open=disclosureState.get(node.dataset.disclosureKey);
   for(const node of root.querySelectorAll('[data-module-search]'))if(searches.has(node.dataset.moduleSearch)){node.value=searches.get(node.dataset.moduleSearch);node.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -1153,8 +1191,10 @@ function renderEditor({resetScroll=false}={}) {
   restoreWorkspaceScroll(window,scroll,{opening:resetScroll});
   if (!state.map) void loadTerritory();
   void loadCoat(state.draft);
+  if(state.quote&&state.publicationKey!==`${state.quote}/${state.revision}`&&!state.publicationLoading)void refreshPublicationState();
 }
 function refreshFinancials() {
+  refreshPublicationBanner();
   refreshGuidance();
   let discountAmounts;try{discountAmounts=calculateQuote(state.draft,state.catalog).summary;}catch{}
   if(discountAmounts){for(const key of ['investmentTarget','investmentDiscount']){const node=root.querySelector(`[data-field="${key}"]`);if(node&&node!==document.activeElement)node.value=key==='investmentTarget'?(state.draft.investmentTarget??discountAmounts.investment):discountAmounts.investment_discount;}const mode=root.querySelector('[data-discount-mode]');if(mode)mode.textContent=state.draft.investmentTarget!=null?localLabel('Cible fixe · la remise suit le périmètre.','Festes Ziel · Rabatt folgt dem Umfang.'):localLabel('Remise fixe · le net suit le périmètre.','Fester Rabatt · Netto folgt dem Umfang.');}
@@ -1349,6 +1389,7 @@ async function load({restoreRoute=false}={}) {
 }
 
 async function open(id,{tab='composer',push=false}={}) {
+  ++publicationRequest;state.publication=null;state.publicationKey=null;state.publicationLoading=false;
   const row = await api('quote', undefined, { id });
   state.quote = row.id; state.revision = row.current_revision;
   state.title=row.title;state.savedTitle=row.title;state.quoteStage=quoteStage(row);state.saveNumber=saveNumber(row);state.quoteArchived=Boolean(row.archived);state.quoteArchiveReason=archiveReason(row);
@@ -1594,8 +1635,9 @@ async function loadComparison() {
 // The editor's 12-hour session is never put into the public URL.
 function renderSharedLinks(rows,id,currentRevision=null,ready=true) {
   const links=rows.filter(row=>row.public_slug).sort((a,b)=>b.revision-a.revision);
-  const render=row=>{const url=offerShareUrl(row.public_slug),active=!row.revoked_at;return `<div class="chiffrage-share-link" data-link-id="${escape(row.id)}">
-    <div class="chiffrage-share-link-heading"><strong>${escape(row.public_version)}r${row.revision}</strong><div class="chiffrage-share-actions"><button type="button" class="chiffrage-button" data-action="copySharedOffer">${localLabel('Copier','Kopieren')}</button><a class="chiffrage-button" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${localLabel('Ouvrir','Öffnen')} ↗</a>    <button type="button" class="chiffrage-button chiffrage-link-switch" role="switch" aria-checked="${active}" aria-label="${localLabel('Activer le lien','Link aktivieren')} ${escape(row.public_version)}r${row.revision}" data-action="setSharedActive" data-active="${!active}" data-id="${escape(id)}">${active?localLabel('Actif','Aktiv'):localLabel('Inactif','Inaktiv')}</button><button type="button" class="chiffrage-button chiffrage-danger" data-action="deleteSharedOffer" data-id="${escape(id)}" data-version="${escape(row.public_version)}r${row.revision}">${localLabel('Supprimer','Löschen')}</button></div></div>
+  const render=row=>{const url=offerShareUrl(row.public_slug),active=activePublication(row),same=row.comparison?.state==='same'&&!(state.mode==='editor'&&id===state.quote&&state.dirty&&draftPublicationComparison().state!=='same'),latest=links.find(row=>activePublication(row))?.id===row.id,old=!same||!latest;return `<div class="chiffrage-share-link" data-link-id="${escape(row.id)}" data-link-old="${old}">
+    <div class="chiffrage-share-link-heading"><strong>${escape(row.public_version)}r${row.revision}</strong><div class="chiffrage-share-actions"><button type="button" class="chiffrage-button" data-action="copySharedOffer" data-id="${escape(id)}">${old?localLabel('Copier ce lien ancien','Alten Link kopieren'):localLabel('Copier','Kopieren')}</button><a class="chiffrage-button" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${localLabel('Ouvrir','Öffnen')} ↗</a>    <button type="button" class="chiffrage-button chiffrage-link-switch" role="switch" aria-checked="${active}" aria-label="${localLabel('Activer le lien','Link aktivieren')} ${escape(row.public_version)}r${row.revision}" data-action="setSharedActive" data-active="${!active}" data-id="${escape(id)}">${active?localLabel('Actif','Aktiv'):localLabel('Inactif','Inaktiv')}</button><button type="button" class="chiffrage-button chiffrage-danger" data-action="deleteSharedOffer" data-id="${escape(id)}" data-version="${escape(row.public_version)}r${row.revision}">${localLabel('Supprimer','Löschen')}</button></div></div>
+    <p class="chiffrage-publication-link-state ${same?'is-current':'is-warning'}">${same?localLabel('À jour · même contenu client','Aktuell · gleicher Kundeninhalt'):row.comparison?.state==='unknown'?localLabel('Contenu à vérifier','Inhalt prüfen'):localLabel('Contenu différent du chiffrage','Inhalt weicht von der Kalkulation ab')}${!latest?' · '+localLabel('Ancienne publication','Ältere Veröffentlichung'):''}${row.comparison?.delta&&!same?` · ${localLabel('Écart investissement','Investitionsdifferenz')} ${money(row.comparison.delta.investment)} · ${localLabel('annuel','jährlich')} ${money(row.comparison.delta.annual)}`:''}</p>
     <input class="chiffrage-share-url" aria-label="${localLabel('Adresse du lien','Linkadresse')}" value="${escape(url)}" readonly>
     <div class="chiffrage-share-stats"><small>${linkCount(row.open_count)}${row.last_opened_at?' · '+dateTimeLabel(row.last_opened_at):''}</small><button type="button" class="chiffrage-share-refresh" data-action="refreshShares" data-id="${escape(id)}" aria-label="${localLabel('Actualiser les ouvertures','Aufrufe aktualisieren')}" title="${localLabel('Actualiser','Aktualisieren')}">↻</button></div><p class="chiffrage-share-copy-status" role="status"></p></div>`;};
   const needsPublication=!links.length || currentRevision && !links.some(row=>row.revision===Number(currentRevision));
@@ -1617,7 +1659,8 @@ async function loadSharedLinks(id,container) {
       const figures=savedQuoteFigures(saved.snapshot);
       card.dataset.shareReady=String(Boolean(figures&&!figures.incomplete&&saved.snapshot?.result?.offer_options_ready!==false));
     }
-    const rows=await api('sharedOffers',undefined,{id});
+    const publication=await api('publicationState',undefined,{id}),rows=publication.links;
+    if(id===state.quote){state.publication=publication;state.publicationKey=`${id}/${state.revision}`;refreshPublicationBanner();}
     if(!container.isConnected)return;
     const historyOpen=container.querySelector('.chiffrage-share-history')?.open;
     container.innerHTML=renderSharedLinks(rows,id,card?card.dataset.currentRevision:state.revision,card?card.dataset.shareReady==='true':!state.dirty&&!currentCompletion().length&&!offerOptionReview(state.draft,state.catalog).issues.length);
@@ -1723,6 +1766,26 @@ root.addEventListener('click', async event => {
   if(action==='clearServiceOverride'){if(quoteReadOnly())return;const row=state.draft.services.find(line=>line.item_code===button.dataset.service);if(row){delete row.investment_override;state.dirty=true;renderEditor();}return;}
   if(quoteReadOnly()&&['save','restore','upgrade','showcaseAdd','showcaseRemove','showcaseUp','addPrimeOption','addReferenceLine','addPrime','addPartner','removeExtra','addHosting','removeHosting'].includes(action)){notice(()=>localLabel('Replace ce dossier dans une autre colonne pour le modifier.','Zum Bearbeiten in eine andere Spalte verschieben.'),true);return;}
 
+  if(action==='checkPublication'){await refreshPublicationState();return;}
+  if(action==='publishCurrentInline'){
+    if(quoteReadOnly()||!state.quote||state.publicationBusy)return;
+    state.publicationBusy=true;button.disabled=true;
+    try{
+      await refreshPublicationState();
+      if(!state.publication||state.publication.saved_revision!==state.revision)throw Error(localLabel('Recharge le dossier avant de publier.','Dossier vor Veröffentlichung neu laden.'));
+      if(currentCompletion().length||offerOptionReview(state.draft,state.catalog).issues.length){focusCompletion();return;}
+      if(publicationNeedsSave()){
+        const reviewed=JSON.stringify(state.draft);
+        const saved=await api('save',{id:state.quote,expected_revision:state.revision,title:state.title,catalog_versions:state.versions,input:state.draft,manual_save:true,allow_incomplete:false});
+        state.revision=saved.revision;state.saveNumber=saved.save_number??state.saveNumber;state.savedTitle=state.title;state.dirty=reviewed!==JSON.stringify(state.draft);
+        if(state.dirty)throw Error(localLabel('Des saisies ont changé pendant l’enregistrement. Vérifie puis republie.','Eingaben während des Speicherns geändert. Prüfen und erneut veröffentlichen.'));
+      }
+      await api('publishOffer',{id:state.quote,expected_revision:state.revision});
+      await refreshPublicationState();renderEditor();
+      notice(()=>localLabel('Version publiée. Les anciens liens restent accessibles avec leurs montants d’origine.','Version veröffentlicht. Alte Links bleiben mit ihren ursprünglichen Beträgen erreichbar.'));
+    }catch(error){notice(()=>errorMessage(error),true);await refreshPublicationState();}
+    finally{state.publicationBusy=false;if(button.isConnected)button.disabled=false;}return;
+  }
   if(action==='publishNewRevision'){
     if(state.mode!=='editor'||button.dataset.id!==state.quote||state.dirty||quoteReadOnly()||currentCompletion().length){notice(()=>localLabel('Enregistre et complète le chiffrage avant publication.','Kalkulation vor Veröffentlichung speichern und ergänzen.'),true);return;}
     button.disabled=true;
@@ -1730,7 +1793,7 @@ root.addEventListener('click', async event => {
     try{
       const saved=await api('save',{id:state.quote,expected_revision:state.revision,title:state.title,catalog_versions:state.versions,input:state.draft,allow_incomplete:false});
       state.revision=saved.revision;savedRevision=true;
-      await api('publishOffer',{id:state.quote});
+      await api('publishOffer',{id:state.quote,expected_revision:state.revision});
       renderEditor();await loadSharedLinks(state.quote,sharingPanel());
       notice(()=>localLabel('Nouvelle publication créée. Les anciens liens sont conservés.','Neue Veröffentlichung erstellt. Bisherige Links bleiben erhalten.'));
     }catch(error){
@@ -1849,7 +1912,7 @@ root.addEventListener('click', async event => {
     if(action==='shareOffer' && state.mode==='editor' && state.dirty){notice(()=>localLabel('Enregistre avant de partager.','Vor dem Teilen speichern.'),true);return;}
     button.disabled=true;
     try {
-      if(action==='shareOffer')await api('publishOffer',{id});
+      if(action==='shareOffer')await api('publishOffer',{id,expected_revision:id===state.quote?state.revision:Number(button.closest('[data-quote-card]')?.dataset.currentRevision)||undefined});
       await loadSharedLinks(id,panel);
       if(state.mode==='editor' && action!=='refreshShares')panel.querySelector('button,a,input')?.focus({preventScroll:true});
     }catch(error){if(panel.isConnected)panel.innerHTML=`<p role="alert">${escape(errorMessage(error))}</p>`;}
@@ -1865,6 +1928,7 @@ root.addEventListener('click', async event => {
       button.setAttribute('aria-checked',String(active));button.dataset.active=String(!active);
       button.textContent=active?localLabel('Actif','Aktiv'):localLabel('Inactif','Inaktiv');
       row.querySelector('[role="status"]').textContent='';
+      if(state.mode==='editor'&&id===state.quote)void refreshPublicationState();
     }catch(error){if(row.isConnected)row.querySelector('[role="status"]').textContent=errorMessage(error);}
     finally{if(button.isConnected)button.disabled=false;}
     return;
@@ -1884,7 +1948,9 @@ root.addEventListener('click', async event => {
   if (action === 'copySharedOffer') {
     const row=button.closest('[data-link-id]'),url=row?.querySelector('.chiffrage-share-url'),status=row?.querySelector('[role="status"]');
     if(!url)return;
-    try{await navigator.clipboard.writeText(url.value);status.textContent=localLabel('Lien copié.','Link kopiert.');}
+    let verified=false;
+    try{const p=await api('publicationState',undefined,{id:button.dataset.id??state.quote??button.closest('[data-share-result]')?.dataset.quoteCard}),link=p.links.find(item=>item.id===row.dataset.linkId);row.dataset.linkOld=String(link?.comparison?.state!=='same'||link?.id!==p.reference?.link_id||state.mode==='editor'&&(p.saved_revision!==state.revision||state.dirty&&draftPublicationComparison().state!=='same'));verified=Boolean(link);}catch{/* Copy remains available; no false claim that it is current. */}
+    try{await navigator.clipboard.writeText(url.value);status.textContent=!verified?localLabel('Lien copié · statut non vérifié. Vérifie avant de l’envoyer.','Link kopiert · Status ungeprüft. Vor dem Versand prüfen.'):row.dataset.linkOld==='true'?localLabel('Ancien lien copié : il conserve ses montants publiés.','Alter Link kopiert: veröffentlichte Beträge bleiben bestehen.'):localLabel('Lien copié.','Link kopiert.');}
     catch{url.focus();url.select();status.textContent=localLabel('Sélectionne puis copie le lien.','Link auswählen und kopieren.');}
     return;
   }
@@ -2094,3 +2160,6 @@ if (new URLSearchParams(location.search).get('view') === 'chiffrage') load();
 root.addEventListener('toggle',event=>{if(event.target.matches?.('.chiffrage-rename')&&event.target.open){const input=event.target.querySelector('input');input.dataset.before=input.value;input.focus();input.select();}},true);
 root.addEventListener('keydown',event=>{const detail=event.target.closest?.('.chiffrage-rename');if(!detail||!event.target.matches('input')||!['Enter','Escape'].includes(event.key))return;event.preventDefault();if(event.key==='Enter'){void renameQuote();return;}event.target.value=state.quote?state.savedTitle:event.target.dataset.before??event.target.defaultValue;if(!state.quote)setValue('title',event.target.value);detail.open=false;detail.querySelector('summary').focus();});
 window.addEventListener('focus',()=>{if(state.authenticated&&state.mode==='list')void refreshBoard().catch(()=>{});});
+
+window.addEventListener('focus',()=>{if(state.authenticated&&state.mode==='editor')void refreshPublicationState();});
+window.setInterval(()=>{if(!document.hidden&&state.authenticated&&state.mode==='editor'&&!state.publicationLoading)void refreshPublicationState();},60000);

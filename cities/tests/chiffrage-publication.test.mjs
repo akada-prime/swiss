@@ -56,6 +56,6 @@ test('legacy public classification reads only the authorized frozen revision and
   assert.equal(response.status,200);const body=await response.json();assert.equal(body.cost_details_version,2);
   assert.deepEqual(body.amounts,frozen.amounts);assert.equal(body.cost_details.find(x=>x.key==='implementation').investment,100);assert.equal(body.cost_details.find(x=>x.key==='licenses').investment,0);
   assert.doesNotMatch(JSON.stringify(body),/PRIVATE|investment_pa|selected_days|chiffrage_id/);
-  assert.equal(calls.length,3);assert.equal(calls[1].method,'GET');assert.equal(calls[2].method,'GET');assert.match(calls[1].url,/public_slug=eq.demo-vd/);assert.match(calls[2].url,/revision=eq.5/);assert.match(calls[2].url,/chiffrage_id=eq.00000000/);
+  assert.equal(calls.length,5);assert.equal(calls[1].method,'GET');assert.equal(calls[2].method,'GET');assert.match(calls[1].url,/public_slug=eq.demo-vd/);assert.match(calls[2].url,/revision=eq.5/);assert.match(calls[2].url,/chiffrage_id=eq.00000000/);
  }finally{globalThis.fetch=original;}
 });
