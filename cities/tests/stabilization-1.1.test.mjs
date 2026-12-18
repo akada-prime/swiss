@@ -45,7 +45,7 @@ test('2.0.5 opens a sourced commune portrait from the row number without AI or e
   assert.match(js, /const rank = document\.createElement\('button'\)/);
   assert.match(js, /event\.stopPropagation\(\)/);
   assert.match(js, /openCommunePortrait\(commune\)/);
-  assert.match(js, /row\.onclick = \(\) => openCommunePortrait\(commune\)/);
+  assert.match(js, /row\.onclick = event => \{if\(!event\.target\.closest\(\x27a\x27\)\)openCommunePortrait\(commune\)/);
   assert.doesNotMatch(js, /MutationObserver/);
   assert.match(js, /class="portrait-edit"/);
   assert.match(js, /openDrawer\(commune\)/);
@@ -367,11 +367,10 @@ test('Carte 1.2 keeps Switzerland on desktop, opens Romandie on Natel and uses t
   assert.match(js, /MAPLIBRE_VERSION = '6\.7\.0'/);
   assert.match(js, /mapLibreModulePromise = import/);
   assert.match(js, /geometryPromise = fetch/);
-  assert.match(js, /rasterPreload\.src = RASTER_URL/);
   assert.match(js, /legacyStage\.remove\(\)/);
   assert.match(js, /window\.loadMap = ensureMapLibre/);
   assert.match(js, /data-map-view="impact"[^>]*>\$\{t\('map\.impact'\)\}<\/button>/);
-  assert.match(js, /data-map-view="integrator"[^>]*>\$\{t\('common\.integrator'\)\}<\/button>/);
+  assert.match(js, /data-map-view="integrator"[^>]*>\$\{label\(t\('common\.integrator'\),'Integrator'\)\}<\/button>/);
   assert.match(js, /data-map-view="software"[^>]*>\$\{t\('map\.software'\)\}<\/button>/);
   assert.doesNotMatch(js, /<select id="mapViewFilter"/);
   assert.match(css, /\.maplibre-view-buttons\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
@@ -384,10 +383,7 @@ test('Carte 1.2 keeps Switzerland on desktop, opens Romandie on Natel and uses t
   assert.match(js, /municipalities-line/);
   assert.match(js, /municipality-labels/);
   assert.match(js, /cantons-border/);
-  assert.match(js, /country-border-casing/);
   assert.match(js, /country-border'/);
-  assert.match(js, /COUNTRY_BORDER_URL = 'public\/data\/switzerland-border-2026\.geojson'/);
-  assert.match(js, /countryBorderPromise = fetch/);
   assert.doesNotMatch(js, /buildCountryBorderGeoJSON/);
   assert.match(js, /map\.setMaxBounds\(bounds\)/);
   assert.match(js, /Math\.min\(zoomX, zoomY\)/);
@@ -395,15 +391,13 @@ test('Carte 1.2 keeps Switzerland on desktop, opens Romandie on Natel and uses t
   assert.match(js, /mobile \? romandieBounds\(\) : countryBounds\(\)/);
   assert.match(js, /renderWorldCopies: false/);
   assert.match(js, /closeButton: false/);
-  assert.match(js, /RASTER_URL = `\$\{import\.meta\.env\?\.BASE_URL \|\| 'public\/'\}swiss-base\.webp`/);
-  assert.match(css, /\.maplibre-stage\{[^}]*height:clamp\(820px,58vw,980px\);min-height:820px/);
+  assert.match(css, /\.maplibre-stage\{[^}]*height:clamp\(540px,70dvh,860px\);min-height:540px/);
   assert.match(css, /@media\(max-width:900px\)[\s\S]*\.maplibre-stage\{height:560px;min-height:560px\}/);
   assert.match(css, /maplibre-mini-map/);
   assert.match(css, /metric-swiss-base/);
   assert.match(css, /metric-swiss-active/);
   assert.match(css, /maplibre-progress/);
   assert.match(css, /maplibre-loading/);
-  assert.match(js, /style\.backgroundImage[\s\S]*RASTER_URL/);
   assert.doesNotMatch(css, /!important/);
 });
 

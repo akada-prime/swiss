@@ -50,7 +50,7 @@ test('Natel keeps the expanded search; selection returns to the normal commune l
   const css = await read('app/styles/responsive.css');
   assert.match(html, /id="query" type="search" enterkeyhint="search"/);
   assert.match(shell, /\$\('query'\)\.addEventListener\('input',\(\)=>render\(\)\)/);
-  assert.match(runtime, /row\.onclick = \(\) => openCommunePortrait\(commune\)/);
+  assert.match(runtime, /row\.onclick = event => \{if\(!event\.target\.closest\(\x27a\x27\)\)openCommunePortrait\(commune\)/);
   assert.match(runtime, /function openMobileSearch\(\)/);
   assert.match(css, /\.mobile-search-overlay\{/);
   assert.match(runtime, /showCommuneInList\(commune, sourceInput\)/);

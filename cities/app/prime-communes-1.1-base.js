@@ -431,6 +431,7 @@ import {t} from './core/i18n.js?v=20261216-ux-r2';
     if (sortDirection !== 'desc') params.set('dir', sortDirection);
 
     if (view === 'map') {
+      const selected=new URLSearchParams(location.search).get('mapCommune');if(selected)params.set('mapCommune',selected);
       const mq = byId('mapQuery')?.value.trim();
       if (mq) params.set('mq', mq);
       if (mapPerspective !== 'impact') params.set('mapPerspective', mapPerspective);

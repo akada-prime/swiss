@@ -64,7 +64,7 @@ test('view assets remain resolvable after stylesheet consolidation', async () =>
   const runtime = await read('app/prime-communes-maplibre-1.2.js');
   const vite = await read('vite.config.ts');
   assert.match(vite, /base: "\.\/"/);
-  assert.match(runtime, /import\.meta\.env\?\.BASE_URL \|\| 'public\/'/);
-  assert.match(runtime, /style\.backgroundImage/);
+  assert.match(runtime, /wmts\.geo\.admin\.ch/);
+  assert.doesNotMatch(runtime, /demotiles\.maplibre\.org/);
   assert.doesNotMatch(map, /url\([^)]*public\//);
 });
