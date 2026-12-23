@@ -1,55 +1,10 @@
 {
   "meta": {
     "version": "radar-candidates-v1",
-    "generatedAt": "2026-12-21T12:59:08.987Z",
+    "generatedAt": "2026-12-23T12:19:21.110Z",
     "notice": "La file ne contient que des nouveautés détectées mécaniquement. L'IA n'est jamais lancée automatiquement."
   },
   "items": [
-    {
-      "id": "08209848a2b3c9241d4b986d33c0f4693716363264de86bcae11d70b79b22c80",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "PR19.01PR",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Municipalite/Preavis/2019_preavis/PR19.01PR_RenouvellementInstallationsGestionTrafic_complet.pdf",
-      "detectedAt": "2026-11-12T13:46:22.684Z",
-      "publicationDate": "2019-01-10",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : gestion",
-      "status": "pending"
-    },
-    {
-      "id": "84c3007b9377a6786b2169665d16657e4f96c984431b7a30f575fa5782df75bb",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Rapport",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Conseil_communal/Rapports/2019_rapports/PR19.01RA_RenouvellementInstallationsGestionTrafic.pdf",
-      "detectedAt": "2026-11-12T13:46:22.684Z",
-      "publicationDate": null,
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : gestion",
-      "status": "pending"
-    },
-    {
-      "id": "1e9dc960c65ed2c06f0f80e4b86911d64448fb4e16ea58f8b99a1928bc287cc5",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "PR18.20PR",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Municipalite/Preavis/2018_preavis/PR18.20PR_LogicielsPlanificationGestionImmobiliere.pdf",
-      "detectedAt": "2026-11-12T13:46:22.684Z",
-      "publicationDate": "2018-08-23",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : logiciel",
-      "status": "pending"
-    },
     {
       "id": "f6ac35e83c024859d27dfbabd6694d4ba41e76df8caf840d24446a877f079f7e",
       "sourceId": "yverdon-preavis",
@@ -3003,6 +2958,51 @@
       "publicationDate": "2026-12-18",
       "bootstrapDays": null,
       "reason": "mot-clé déterministe : informatique",
+      "status": "pending"
+    },
+    {
+      "id": "76f9d9c27ff55d25710285300419bb1bb5e81532bb9f782be3e0fb19ad5887b0",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Différents profils de ressources Digital Workplace",
+      "url": "https://www.simap.ch/fr/?search=77b10902-486a-4d9d-9168-cf4d3827a877",
+      "detectedAt": "2026-12-23T12:19:21.107Z",
+      "publicationDate": "2026-12-23",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : informatique",
+      "status": "pending"
+    },
+    {
+      "id": "6a3f59878161f1112da41ec20f4b067581ce8f258f229f1e7a46e977615677f9",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Prestations de nettoyage de différents bâtiments de l'Etat de Vaud",
+      "url": "https://www.simap.ch/fr/?search=18b3da66-1147-4d69-8f1f-acdacbc97cf3",
+      "detectedAt": "2026-12-23T12:19:21.107Z",
+      "publicationDate": "2026-12-23",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : rh",
+      "status": "pending"
+    },
+    {
+      "id": "4bb980334795d38205e540c7018fbc5ecf6d1fb1b55369829d8e5abddcb7791f",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Logistikzentrum Grolley, Neue Fahrzeug Lagerhalle",
+      "url": "https://www.simap.ch/fr/?search=9d43a088-ad0c-48ec-807b-67e973309fd2",
+      "detectedAt": "2026-12-23T12:19:21.107Z",
+      "publicationDate": "2026-12-23",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : rh",
       "status": "pending"
     }
   ]

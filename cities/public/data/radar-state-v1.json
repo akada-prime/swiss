@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "radar-state-v1",
-    "generatedAt": "2026-12-21T12:59:08.985Z",
+    "generatedAt": "2026-12-23T12:19:21.107Z",
     "mode": "deterministic-watch",
     "bootstrapDays": null,
     "notice": "Mesures issues du dernier passage mécanique. Une erreur de source n’est jamais comptée comme un silence."
@@ -17,31 +17,31 @@
     "active": 4,
     "error": 0,
     "pending": 0,
-    "unchanged": 1
+    "unchanged": 0
   },
   "detection": {
-    "changes": 3,
-    "newDocuments": 1780,
+    "changes": 1,
+    "newDocuments": 28,
     "pendingCandidates": 200,
     "bootstrapDays": null,
-    "bootstrapCandidates": 75
+    "bootstrapCandidates": 3
   },
   "analysis": {
     "analyzed": 8,
     "published": 8
   },
   "economy": {
-    "requests": 15,
+    "requests": 5,
     "notModified": 0,
-    "unchanged": 1,
-    "downloaded": 12,
+    "unchanged": 0,
+    "downloaded": 5,
     "aiCalls": 0
   },
   "sourceState": {
     "simap-romandie": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-21T12:59:03.731Z",
-      "lastSuccessAt": "2026-12-21T12:59:03.731Z",
+      "lastCheckAt": "2026-12-23T12:19:21.107Z",
+      "lastSuccessAt": "2026-12-23T12:19:21.107Z",
       "seenIds": [
         "98f97c4149ff1b865f85ed7aa700d9af48131e844712b39fd5c5a9ce5a85f25e",
         "edf276fecedf7cbb0aa7785a79652413ea7e02282fe939b2fccc007ff6769446",
@@ -1981,13 +1981,41 @@
         "cf3c31295e15f4b4704dd8b5cf3cca5d7fee159e0b9703b0c12e6443f8a7f9e2",
         "c75fd782c82d24f2ccfb446280016c7a1af9d5353df99068ae729ecdfb16249a",
         "1fe3e47b0bba476a91792892b589d90c94c09ec7bbe3adaab041807c177cf6b9",
-        "ea68033cb32354d2d437c92069316520830bd6a13f79eb5a53bc027978ae1060"
+        "ea68033cb32354d2d437c92069316520830bd6a13f79eb5a53bc027978ae1060",
+        "714a15325293c9391fde5d684eaecb0e392fcb62ad0df0f4bff51e7368444b03",
+        "62999f2df9d9502a5da001621f4ce142619e647cf05bafaa0b1aab8e65e61e33",
+        "3681eb5a8b0ae6bf9c97aeb71172ae706210cc4ad26b2e8b5ec71d7bfc3540a6",
+        "189d071899aa2d776b458e0c7bb9c69f4e93c71280e52b8020045668fffe23f6",
+        "e036837e14ea0003f84808131d2d04c43e9d97d907f3c9150bde7e50be6e092d",
+        "e6ebe08ab71701d3050406e0d3ed2d8026332f8a29d1859dba50f6ac3170ba2a",
+        "381ab6a6a4dac7dafa79be1eed3412dd7df6e652179f92ffff17e4833640f81a",
+        "36b927ac69c293cd9636a25e6a21217954224964f0448085ac1bd7246d808d68",
+        "8ff32f88d39dc391e6ff2aff873f2997f02bb1e5fea2ab482d17b794ca7f2231",
+        "3da6ff5f88bf1545b1794c7a87c9630c12e91f51bd37b3ac6241ae710cee0032",
+        "b150c6241b92dddc045284c0be628d6ed902c7412c151af3c07304b50c0b0b0b",
+        "fd165e108fc8bdbb27d292d327f3d7e1807a0e2d2e35a46bcd6a22db2138f07d",
+        "fbf532a4e2a9c276d3f69b48e0eccff4981685784ebf4d0d996a7f221ef5b6bf",
+        "c4ae37ab8a615f25568fc7106bc116e48caa36f67b20b2f152a64780013d67cb",
+        "8a54aa7e8f882a6270a56682f98d3f6c47123ea83bf5d4a4f7b11bbdd764423d",
+        "4b144b947bb683266b9f2f3a86c1980a1ed0fcc637102317e608251bb9dcbdb1",
+        "5491ae26b2db4539d10ede2c41c85b62fe71f9c07e1f3dac428c9e7d508409a3",
+        "71644ea42468be355f068c1564d55b3abebf919eda36f774f6d4b6faf31ec0f2",
+        "4c473c5eb2e312b17d8578d69cea88081502fbbf872dac4f6df7ca5fbc4111a0",
+        "901189b378d0b7a07543a61817ea571e77e9fd4bef766d72f7483faffa3853f6",
+        "7d8172529f7e57c38d0d4b9e6ed526c18e7d870ca67309e1dc22b5ec27a38bc6",
+        "78f7997b4e971d65a9f824e939b0e02ac421e49e6ecb7d6c6b2004db04605bb9",
+        "09160e8d24b2b0e3fa5467fbcf35808431b792a09605bb7ce22b3fe46a4206f2",
+        "7b7978a00d72ae1a87f5c5e99e9a52658eb9a8c80449ff98258ce2f79ae8fd3f",
+        "398908ff8dc972f1120a3740cf4213c9bc604751206d9f9792ae93cb4cde4490",
+        "1514c4ab4cf6dac3de4a8089fd67af5f2c274762cc44bd00da6bdbcbd877c5a9",
+        "a05ea8dc3e3e1ba846a2b57848d0f5564892d449a454530abfdc12d9c1bb1546",
+        "556c1f06fa11c2b86f396abbff866d645c14b1270afa09e1761f715859d47544"
       ],
-      "itemCount": 155,
+      "itemCount": 72,
       "error": null,
       "baselined": true,
       "intervalHours": 24,
-      "nextCheckAt": "2026-12-22T12:59:03.731Z"
+      "nextCheckAt": "2026-12-24T12:19:21.107Z"
     },
     "yverdon-preavis": {
       "status": "healthy",
