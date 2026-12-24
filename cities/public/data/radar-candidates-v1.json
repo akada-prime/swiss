@@ -1,25 +1,10 @@
 {
   "meta": {
     "version": "radar-candidates-v1",
-    "generatedAt": "2026-12-23T12:19:21.110Z",
+    "generatedAt": "2026-12-24T12:28:19.435Z",
     "notice": "La file ne contient que des nouveautés détectées mécaniquement. L'IA n'est jamais lancée automatiquement."
   },
   "items": [
-    {
-      "id": "f6ac35e83c024859d27dfbabd6694d4ba41e76df8caf840d24446a877f079f7e",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Rapport",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Conseil_communal/Rapports/2018_rapports/PR18.20RA_LogicielsPlanificationGestionImmobiliere.pdf",
-      "detectedAt": "2026-11-12T13:46:22.684Z",
-      "publicationDate": "2018-08-16",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : logiciel",
-      "status": "pending"
-    },
     {
       "id": "4bdd311763e66affee4f094feb2c8a2bb5cc1e21d943c631fb0690261c2a9150",
       "sourceId": "yverdon-preavis",
@@ -3003,6 +2988,21 @@
       "publicationDate": "2026-12-23",
       "bootstrapDays": null,
       "reason": "mot-clé déterministe : rh",
+      "status": "pending"
+    },
+    {
+      "id": "fcfd36e1f253538dd70fcb392139d327aacbcc7b028a6d1251f91acd6ec691f0",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Sanierung Primarschulhaus Wiedlisbach - BKP 271.0 Innere Verputzarbeiten",
+      "url": "https://www.simap.ch/fr/?search=3bc126b3-ad29-4b42-adba-3159b1336395",
+      "detectedAt": "2026-12-24T12:28:15.439Z",
+      "publicationDate": "2026-12-24",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : erp",
       "status": "pending"
     }
   ]

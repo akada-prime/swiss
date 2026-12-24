@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "radar-state-v1",
-    "generatedAt": "2026-12-23T12:19:21.107Z",
+    "generatedAt": "2026-12-24T12:28:19.429Z",
     "mode": "deterministic-watch",
     "bootstrapDays": null,
     "notice": "Mesures issues du dernier passage mécanique. Une erreur de source n’est jamais comptée comme un silence."
@@ -17,31 +17,31 @@
     "active": 4,
     "error": 0,
     "pending": 0,
-    "unchanged": 0
+    "unchanged": 1
   },
   "detection": {
-    "changes": 1,
-    "newDocuments": 28,
+    "changes": 2,
+    "newDocuments": 7,
     "pendingCandidates": 200,
     "bootstrapDays": null,
-    "bootstrapCandidates": 3
+    "bootstrapCandidates": 1
   },
   "analysis": {
     "analyzed": 8,
     "published": 8
   },
   "economy": {
-    "requests": 5,
+    "requests": 9,
     "notModified": 0,
-    "unchanged": 0,
-    "downloaded": 5,
+    "unchanged": 1,
+    "downloaded": 7,
     "aiCalls": 0
   },
   "sourceState": {
     "simap-romandie": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-23T12:19:21.107Z",
-      "lastSuccessAt": "2026-12-23T12:19:21.107Z",
+      "lastCheckAt": "2026-12-24T12:28:15.440Z",
+      "lastSuccessAt": "2026-12-24T12:28:15.440Z",
       "seenIds": [
         "98f97c4149ff1b865f85ed7aa700d9af48131e844712b39fd5c5a9ce5a85f25e",
         "edf276fecedf7cbb0aa7785a79652413ea7e02282fe939b2fccc007ff6769446",
@@ -2009,18 +2009,25 @@
         "398908ff8dc972f1120a3740cf4213c9bc604751206d9f9792ae93cb4cde4490",
         "1514c4ab4cf6dac3de4a8089fd67af5f2c274762cc44bd00da6bdbcbd877c5a9",
         "a05ea8dc3e3e1ba846a2b57848d0f5564892d449a454530abfdc12d9c1bb1546",
-        "556c1f06fa11c2b86f396abbff866d645c14b1270afa09e1761f715859d47544"
+        "556c1f06fa11c2b86f396abbff866d645c14b1270afa09e1761f715859d47544",
+        "6ffdb3bb21d5fac9a8373971670bd2b12712d15444f89a5e3764219e235a527a",
+        "410a6a8f364e657626aad41a3e9159218d33f720b89a9cdb87db3c23938e6735",
+        "71cf0fda0e6668240446d730373cb2b80ddec1a4d65d80c63d88da7fc12cfc6d",
+        "3ede97b3f45977bd772e581eb40615d31347ad9a9a694de8d9949f1ee11bd8d2",
+        "59852713595f8b4e85f10a2f87a12491c673381ee156271253ea8700e6f8ff66",
+        "96302fbecf4abb120582c0a2d38914c547da393980a750cfb3f0cd2ee36f1057",
+        "2a80cafb9d466caa9c97ef36c84f83d35e08815d9943dd83162eb432cd23a0a1"
       ],
       "itemCount": 72,
       "error": null,
       "baselined": true,
       "intervalHours": 24,
-      "nextCheckAt": "2026-12-24T12:19:21.107Z"
+      "nextCheckAt": "2026-12-25T12:28:15.440Z"
     },
     "yverdon-preavis": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-21T12:59:05.787Z",
-      "lastSuccessAt": "2026-12-21T12:59:05.787Z",
+      "lastCheckAt": "2026-12-24T12:28:17.277Z",
+      "lastSuccessAt": "2026-12-24T12:28:17.277Z",
       "etag": null,
       "lastModified": null,
       "fingerprint": "c549b73ce97760997b1a48d4575fdedacf1735cc6e1d8989f2d35bb7faeeb7d0",
@@ -3529,8 +3536,8 @@
       "itemCount": 3213,
       "error": null,
       "baselined": true,
-      "intervalHours": 48,
-      "nextCheckAt": "2026-12-23T12:59:05.787Z"
+      "intervalHours": 72,
+      "nextCheckAt": "2026-12-27T12:28:17.277Z"
     },
     "gland-preavis": {
       "status": "healthy",
@@ -3840,11 +3847,11 @@
     },
     "monthey-conseil": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-21T12:59:08.985Z",
-      "lastSuccessAt": "2026-12-21T12:59:08.985Z",
+      "lastCheckAt": "2026-12-24T12:28:19.429Z",
+      "lastSuccessAt": "2026-12-24T12:28:19.429Z",
       "etag": null,
       "lastModified": null,
-      "fingerprint": "9bfa5bca822e3496360dbb9862e3b9f5fe317821aff2141e531145d271185206",
+      "fingerprint": "61f364ffaed2c24d70ebcdd340844955d6015e57e0ba7036c9663e1ae45f6a57",
       "seenIds": [
         "a4607d8dd66b8a097d9a9a9fda24ed173899e124f9104e9b7240dcb5a5ed75b4",
         "e789a69b04be1d93054c34ce6eb5f25683fc7f849f3bc7e885f3438001f98e7a",
@@ -4143,7 +4150,7 @@
       "error": null,
       "baselined": true,
       "intervalHours": 48,
-      "nextCheckAt": "2026-12-23T12:59:08.985Z"
+      "nextCheckAt": "2026-12-26T12:28:19.429Z"
     }
   }
 }
