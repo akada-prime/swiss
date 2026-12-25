@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "radar-state-v1",
-    "generatedAt": "2026-12-24T12:28:19.429Z",
+    "generatedAt": "2026-12-25T12:13:53.405Z",
     "mode": "deterministic-watch",
     "bootstrapDays": null,
     "notice": "Mesures issues du dernier passage mécanique. Une erreur de source n’est jamais comptée comme un silence."
@@ -17,24 +17,24 @@
     "active": 4,
     "error": 0,
     "pending": 0,
-    "unchanged": 1
+    "unchanged": 0
   },
   "detection": {
-    "changes": 2,
-    "newDocuments": 7,
+    "changes": 1,
+    "newDocuments": 1,
     "pendingCandidates": 200,
     "bootstrapDays": null,
-    "bootstrapCandidates": 1
+    "bootstrapCandidates": 0
   },
   "analysis": {
     "analyzed": 8,
     "published": 8
   },
   "economy": {
-    "requests": 9,
+    "requests": 2,
     "notModified": 0,
-    "unchanged": 1,
-    "downloaded": 7,
+    "unchanged": 0,
+    "downloaded": 1,
     "aiCalls": 0
   },
   "sourceState": {
@@ -3541,11 +3541,11 @@
     },
     "gland-preavis": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-21T12:59:07.038Z",
-      "lastSuccessAt": "2026-12-21T12:59:07.038Z",
+      "lastCheckAt": "2026-12-25T12:13:53.404Z",
+      "lastSuccessAt": "2026-12-25T12:13:53.404Z",
       "etag": null,
       "lastModified": null,
-      "fingerprint": "587b6ed51e1586637e5fb3d78b745ac562005c641d6e83b7860e82b693ba2841",
+      "fingerprint": "dbae71fd2c442d4d708ee2cfd6a58541e41a7e43e95fbeb92d8dd245c3c5a5d7",
       "seenIds": [
         "c3f94949352d8115b83c14d6bd01e721257fe3c3f1192c564ece4d1bb57d7815",
         "bb4a977ebf6106dffdf712a71e92b7706e969955aaf67ac97e7ab2d3a55dbfbf",
@@ -3837,13 +3837,14 @@
         "524e6b82f60bca0e4053a6d26338523ab7ef9797e33f43e0b0c1a1827254b0b5",
         "efc2888917af69a8e1d292d2dc1f6f068cc19c7912dfa4446154f66663baf1d7",
         "9845a9dd1ee8b8f1a1c1280cd96258c0ac1c2fe3ff96b2cf077a057ed188a9ad",
-        "48ca8231dc8bc17eef2d68dccdd9e3ddf0f1c4b8c452994c5f06b94d3865d9e7"
+        "48ca8231dc8bc17eef2d68dccdd9e3ddf0f1c4b8c452994c5f06b94d3865d9e7",
+        "22ce4d74144b3f6752028b2720ec5c3dff0ce85340966fc595fd41f3d9508c87"
       ],
       "itemCount": 278,
       "error": null,
       "baselined": true,
-      "intervalHours": 72,
-      "nextCheckAt": "2026-12-24T12:59:07.038Z"
+      "intervalHours": 48,
+      "nextCheckAt": "2026-12-27T12:13:53.404Z"
     },
     "monthey-conseil": {
       "status": "healthy",
