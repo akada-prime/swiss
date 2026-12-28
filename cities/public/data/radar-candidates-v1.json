@@ -1,25 +1,10 @@
 {
   "meta": {
     "version": "radar-candidates-v1",
-    "generatedAt": "2026-12-25T12:13:53.408Z",
+    "generatedAt": "2026-12-28T14:18:03.407Z",
     "notice": "La file ne contient que des nouveautés détectées mécaniquement. L'IA n'est jamais lancée automatiquement."
   },
   "items": [
-    {
-      "id": "4bdd311763e66affee4f094feb2c8a2bb5cc1e21d943c631fb0690261c2a9150",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "PR18.19PR",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Municipalite/Preavis/2018_preavis/PR18.19PR_TaxeForfaitaireFinancementDechets.pdf",
-      "detectedAt": "2026-11-12T13:46:22.684Z",
-      "publicationDate": "2018-08-16",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : finance",
-      "status": "pending"
-    },
     {
       "id": "034f6c4724a1e1bb7388213d700dee540326be8c79421e956ea8d1d166ebecba",
       "sourceId": "yverdon-preavis",
@@ -3003,6 +2988,21 @@
       "publicationDate": "2026-12-24",
       "bootstrapDays": null,
       "reason": "mot-clé déterministe : erp",
+      "status": "pending"
+    },
+    {
+      "id": "211e2a5d84361609071f3f6ca43a2998c25edcbda72ddb6311325652c9c81d4d",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Digitale Schulverwaltung und Kommunikation der Stadt Biel",
+      "url": "https://www.simap.ch/fr/?search=86418732-a9b5-4fab-aa86-b5263fe95bdd",
+      "detectedAt": "2026-12-28T14:17:57.092Z",
+      "publicationDate": "2026-12-28",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : numérique",
       "status": "pending"
     }
   ]

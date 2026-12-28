@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "radar-state-v1",
-    "generatedAt": "2026-12-25T12:13:53.405Z",
+    "generatedAt": "2026-12-28T14:18:03.404Z",
     "mode": "deterministic-watch",
     "bootstrapDays": null,
     "notice": "Mesures issues du dernier passage mécanique. Une erreur de source n’est jamais comptée comme un silence."
@@ -17,31 +17,31 @@
     "active": 4,
     "error": 0,
     "pending": 0,
-    "unchanged": 0
+    "unchanged": 2
   },
   "detection": {
-    "changes": 1,
-    "newDocuments": 1,
+    "changes": 2,
+    "newDocuments": 13,
     "pendingCandidates": 200,
     "bootstrapDays": null,
-    "bootstrapCandidates": 0
+    "bootstrapCandidates": 1
   },
   "analysis": {
     "analyzed": 8,
     "published": 8
   },
   "economy": {
-    "requests": 2,
+    "requests": 11,
     "notModified": 0,
-    "unchanged": 0,
-    "downloaded": 1,
+    "unchanged": 2,
+    "downloaded": 8,
     "aiCalls": 0
   },
   "sourceState": {
     "simap-romandie": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-24T12:28:15.440Z",
-      "lastSuccessAt": "2026-12-24T12:28:15.440Z",
+      "lastCheckAt": "2026-12-28T14:17:57.092Z",
+      "lastSuccessAt": "2026-12-28T14:17:57.092Z",
       "seenIds": [
         "98f97c4149ff1b865f85ed7aa700d9af48131e844712b39fd5c5a9ce5a85f25e",
         "edf276fecedf7cbb0aa7785a79652413ea7e02282fe939b2fccc007ff6769446",
@@ -2016,18 +2016,31 @@
         "3ede97b3f45977bd772e581eb40615d31347ad9a9a694de8d9949f1ee11bd8d2",
         "59852713595f8b4e85f10a2f87a12491c673381ee156271253ea8700e6f8ff66",
         "96302fbecf4abb120582c0a2d38914c547da393980a750cfb3f0cd2ee36f1057",
-        "2a80cafb9d466caa9c97ef36c84f83d35e08815d9943dd83162eb432cd23a0a1"
+        "2a80cafb9d466caa9c97ef36c84f83d35e08815d9943dd83162eb432cd23a0a1",
+        "4f95fdd597e5e7865af52ec6856898426fafffe66611a40f6ea33ce84e3dfa36",
+        "5a254e3cc424169a679f6b6080aff102bfbdc1611fa84d0f70a75301a019bf2c",
+        "0a9eb52b39bf57b869a2513a8b549bc1a320476163b0d3efd3db9fdf49eebaa8",
+        "765f53c3fa55d964da986d440d66765b9eb17113186751ecdc76d8c220e54d0f",
+        "d6e27cfab85e581877c4c0d05507911de1e88b1a00e1e6941710e2a95d29791d",
+        "b48da9ca01647b09afd5400b82657c2190d66e364d7570a1007fa1f0139c51f6",
+        "ff00d5dec68b96264096c4029f42424c83398e73fa6c92364246a07c7581b7df",
+        "02ab992c1f3d2140535171f7a93a54b1ce9112a2b3d5dd3d2a3990dc257c2214",
+        "b5a1c50f52fcff7a78cab13ad17d22ba07b57db79c71737cac66fd882c939d79",
+        "19caed09338df30cc86ae3f4f24e46f82cce56250fa38d487406dddee992d408",
+        "9f9f3b0b027852422cfa010fe4d07e927f15b3e19e9b02c3754372c92fbb6c9a",
+        "436962b6907c01251249505f2099b291e3291739b8a94e6886e5e4656ed1e6ad",
+        "761865f1932729235b45a0b04760bfadc912dd6bdafa4102f7d9a12efe4298ce"
       ],
-      "itemCount": 72,
+      "itemCount": 80,
       "error": null,
       "baselined": true,
       "intervalHours": 24,
-      "nextCheckAt": "2026-12-25T12:28:15.440Z"
+      "nextCheckAt": "2026-12-29T14:17:57.092Z"
     },
     "yverdon-preavis": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-24T12:28:17.277Z",
-      "lastSuccessAt": "2026-12-24T12:28:17.277Z",
+      "lastCheckAt": "2026-12-28T14:17:59.484Z",
+      "lastSuccessAt": "2026-12-28T14:17:59.484Z",
       "etag": null,
       "lastModified": null,
       "fingerprint": "c549b73ce97760997b1a48d4575fdedacf1735cc6e1d8989f2d35bb7faeeb7d0",
@@ -3536,13 +3549,13 @@
       "itemCount": 3213,
       "error": null,
       "baselined": true,
-      "intervalHours": 72,
-      "nextCheckAt": "2026-12-27T12:28:17.277Z"
+      "intervalHours": 108,
+      "nextCheckAt": "2027-01-02T02:17:59.484Z"
     },
     "gland-preavis": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-25T12:13:53.404Z",
-      "lastSuccessAt": "2026-12-25T12:13:53.404Z",
+      "lastCheckAt": "2026-12-28T14:18:01.268Z",
+      "lastSuccessAt": "2026-12-28T14:18:01.268Z",
       "etag": null,
       "lastModified": null,
       "fingerprint": "dbae71fd2c442d4d708ee2cfd6a58541e41a7e43e95fbeb92d8dd245c3c5a5d7",
@@ -3843,16 +3856,16 @@
       "itemCount": 278,
       "error": null,
       "baselined": true,
-      "intervalHours": 48,
-      "nextCheckAt": "2026-12-27T12:13:53.404Z"
+      "intervalHours": 72,
+      "nextCheckAt": "2026-12-31T14:18:01.268Z"
     },
     "monthey-conseil": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-24T12:28:19.429Z",
-      "lastSuccessAt": "2026-12-24T12:28:19.429Z",
+      "lastCheckAt": "2026-12-28T14:18:03.404Z",
+      "lastSuccessAt": "2026-12-28T14:18:03.404Z",
       "etag": null,
       "lastModified": null,
-      "fingerprint": "61f364ffaed2c24d70ebcdd340844955d6015e57e0ba7036c9663e1ae45f6a57",
+      "fingerprint": "4448e67e2db54f2c6b6b0a56c846a4af24dd4d3c68e099261df61e6c12805bf4",
       "seenIds": [
         "a4607d8dd66b8a097d9a9a9fda24ed173899e124f9104e9b7240dcb5a5ed75b4",
         "e789a69b04be1d93054c34ce6eb5f25683fc7f849f3bc7e885f3438001f98e7a",
@@ -4151,7 +4164,7 @@
       "error": null,
       "baselined": true,
       "intervalHours": 48,
-      "nextCheckAt": "2026-12-26T12:28:19.429Z"
+      "nextCheckAt": "2026-12-30T14:18:03.404Z"
     }
   }
 }
