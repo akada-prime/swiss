@@ -1,40 +1,10 @@
 {
   "meta": {
     "version": "radar-candidates-v1",
-    "generatedAt": "2026-12-28T14:18:03.407Z",
+    "generatedAt": "2026-12-30T12:50:52.241Z",
     "notice": "La file ne contient que des nouveautés détectées mécaniquement. L'IA n'est jamais lancée automatiquement."
   },
   "items": [
-    {
-      "id": "034f6c4724a1e1bb7388213d700dee540326be8c79421e956ea8d1d166ebecba",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Rapport",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Conseil_communal/Rapports/2018_rapports/PR18.19RA_TaxeForfaitaireFinancementDechets.pdf",
-      "detectedAt": "2026-11-12T13:46:22.684Z",
-      "publicationDate": null,
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : finance",
-      "status": "pending"
-    },
-    {
-      "id": "652b778fbe86c3b41452ff305351b6e54a941d1251d570aa1763cf6e473e8836",
-      "sourceId": "yverdon-preavis",
-      "sourceLabel": "Yverdon-les-Bains · préavis, rapports et interventions",
-      "municipality": "Yverdon-les-Bains",
-      "bfsId": 5938,
-      "scopeLabel": "",
-      "title": "Rapport COFI",
-      "url": "https://www.yverdon-les-bains.ch/fileadmin/documents/ylb/Conseil_communal/Rapports/2018_rapports/PR18.19RA_COFI_TaxeForfaitaireFinancementDechets.pdf",
-      "detectedAt": "2026-11-12T13:46:22.684Z",
-      "publicationDate": "2018-07-19",
-      "bootstrapDays": null,
-      "reason": "mot-clé déterministe : finance",
-      "status": "pending"
-    },
     {
       "id": "9821921b4a33693b838dc92e766cf9fcad0bab54fce1cf96a94a8e5acfee3464",
       "sourceId": "yverdon-preavis",
@@ -3001,6 +2971,36 @@
       "url": "https://www.simap.ch/fr/?search=86418732-a9b5-4fab-aa86-b5263fe95bdd",
       "detectedAt": "2026-12-28T14:17:57.092Z",
       "publicationDate": "2026-12-28",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : numérique",
+      "status": "pending"
+    },
+    {
+      "id": "bfa693264c9f4adba6aa9ce768119295cafd519061717c174f76d0c218ac5ae4",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "Complexe scolaire des Esserpys à Romanel-sur-Lausanne | Appel d'offres portant sur l'assistance à la direction de maîtrise d'ouvrage",
+      "url": "https://www.simap.ch/fr/?search=1da20055-bc87-4dba-b0e6-ee5548df6f62",
+      "detectedAt": "2026-12-30T12:50:52.238Z",
+      "publicationDate": "2026-12-30",
+      "bootstrapDays": null,
+      "reason": "mot-clé déterministe : erp",
+      "status": "pending"
+    },
+    {
+      "id": "0f6fc1bc019a267a25222150c5aae30e80357049c90c2e8280837ecf4fc1aa78",
+      "sourceId": "simap-romandie",
+      "sourceLabel": "simap.ch · marchés publics romands",
+      "municipality": "",
+      "bfsId": null,
+      "scopeLabel": "Marchés publics romands",
+      "title": "SI PDCn Lot1",
+      "url": "https://www.simap.ch/fr/?search=cfb01b87-38a8-4ee6-933b-7f2e16dc1276",
+      "detectedAt": "2026-12-30T12:50:52.238Z",
+      "publicationDate": "2026-12-30",
       "bootstrapDays": null,
       "reason": "mot-clé déterministe : numérique",
       "status": "pending"

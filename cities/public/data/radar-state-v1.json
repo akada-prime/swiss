@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "radar-state-v1",
-    "generatedAt": "2026-12-28T14:18:03.404Z",
+    "generatedAt": "2026-12-30T12:50:52.239Z",
     "mode": "deterministic-watch",
     "bootstrapDays": null,
     "notice": "Mesures issues du dernier passage mécanique. Une erreur de source n’est jamais comptée comme un silence."
@@ -17,31 +17,31 @@
     "active": 4,
     "error": 0,
     "pending": 0,
-    "unchanged": 2
+    "unchanged": 0
   },
   "detection": {
-    "changes": 2,
-    "newDocuments": 13,
+    "changes": 1,
+    "newDocuments": 4,
     "pendingCandidates": 200,
     "bootstrapDays": null,
-    "bootstrapCandidates": 1
+    "bootstrapCandidates": 2
   },
   "analysis": {
     "analyzed": 8,
     "published": 8
   },
   "economy": {
-    "requests": 11,
+    "requests": 3,
     "notModified": 0,
-    "unchanged": 2,
-    "downloaded": 8,
+    "unchanged": 0,
+    "downloaded": 3,
     "aiCalls": 0
   },
   "sourceState": {
     "simap-romandie": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-28T14:17:57.092Z",
-      "lastSuccessAt": "2026-12-28T14:17:57.092Z",
+      "lastCheckAt": "2026-12-30T12:50:52.238Z",
+      "lastSuccessAt": "2026-12-30T12:50:52.238Z",
       "seenIds": [
         "98f97c4149ff1b865f85ed7aa700d9af48131e844712b39fd5c5a9ce5a85f25e",
         "edf276fecedf7cbb0aa7785a79652413ea7e02282fe939b2fccc007ff6769446",
@@ -2029,13 +2029,17 @@
         "19caed09338df30cc86ae3f4f24e46f82cce56250fa38d487406dddee992d408",
         "9f9f3b0b027852422cfa010fe4d07e927f15b3e19e9b02c3754372c92fbb6c9a",
         "436962b6907c01251249505f2099b291e3291739b8a94e6886e5e4656ed1e6ad",
-        "761865f1932729235b45a0b04760bfadc912dd6bdafa4102f7d9a12efe4298ce"
+        "761865f1932729235b45a0b04760bfadc912dd6bdafa4102f7d9a12efe4298ce",
+        "16739820b61cd82f9d304561975ee7d8cdd5cfbd3685336313fe9fadef1f4f96",
+        "572b36199eded4d52b465005c4a32dba9b70b1d50e8f428ab7a3b593c090c07f",
+        "19df5e4e7b3d8b02ef6e43b737cc98d4fff8d6f0a0688848f0647dec5e1c42ca",
+        "da6ded82943b3d39b452902441600b01e7d0f20b4fea579ee015bdbf43d07c4c"
       ],
-      "itemCount": 80,
+      "itemCount": 25,
       "error": null,
       "baselined": true,
       "intervalHours": 24,
-      "nextCheckAt": "2026-12-29T14:17:57.092Z"
+      "nextCheckAt": "2026-12-31T12:50:52.239Z"
     },
     "yverdon-preavis": {
       "status": "healthy",
