@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "radar-state-v1",
-    "generatedAt": "2026-12-30T12:50:52.239Z",
+    "generatedAt": "2026-12-31T13:07:25.110Z",
     "mode": "deterministic-watch",
     "bootstrapDays": null,
     "notice": "Mesures issues du dernier passage mécanique. Une erreur de source n’est jamais comptée comme un silence."
@@ -20,18 +20,18 @@
     "unchanged": 0
   },
   "detection": {
-    "changes": 1,
-    "newDocuments": 4,
+    "changes": 2,
+    "newDocuments": 2,
     "pendingCandidates": 200,
     "bootstrapDays": null,
-    "bootstrapCandidates": 2
+    "bootstrapCandidates": 0
   },
   "analysis": {
     "analyzed": 8,
     "published": 8
   },
   "economy": {
-    "requests": 3,
+    "requests": 4,
     "notModified": 0,
     "unchanged": 0,
     "downloaded": 3,
@@ -40,8 +40,8 @@
   "sourceState": {
     "simap-romandie": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-30T12:50:52.238Z",
-      "lastSuccessAt": "2026-12-30T12:50:52.238Z",
+      "lastCheckAt": "2026-12-31T13:07:23.490Z",
+      "lastSuccessAt": "2026-12-31T13:07:23.490Z",
       "seenIds": [
         "98f97c4149ff1b865f85ed7aa700d9af48131e844712b39fd5c5a9ce5a85f25e",
         "edf276fecedf7cbb0aa7785a79652413ea7e02282fe939b2fccc007ff6769446",
@@ -2033,13 +2033,14 @@
         "16739820b61cd82f9d304561975ee7d8cdd5cfbd3685336313fe9fadef1f4f96",
         "572b36199eded4d52b465005c4a32dba9b70b1d50e8f428ab7a3b593c090c07f",
         "19df5e4e7b3d8b02ef6e43b737cc98d4fff8d6f0a0688848f0647dec5e1c42ca",
-        "da6ded82943b3d39b452902441600b01e7d0f20b4fea579ee015bdbf43d07c4c"
+        "da6ded82943b3d39b452902441600b01e7d0f20b4fea579ee015bdbf43d07c4c",
+        "8d03f9d044bfea8c3c94a618f1082fb7bb55e24079f807161a288a34184fce6d"
       ],
-      "itemCount": 25,
+      "itemCount": 10,
       "error": null,
       "baselined": true,
       "intervalHours": 24,
-      "nextCheckAt": "2026-12-31T12:50:52.239Z"
+      "nextCheckAt": "2027-01-01T13:07:23.490Z"
     },
     "yverdon-preavis": {
       "status": "healthy",
@@ -3865,11 +3866,11 @@
     },
     "monthey-conseil": {
       "status": "healthy",
-      "lastCheckAt": "2026-12-28T14:18:03.404Z",
-      "lastSuccessAt": "2026-12-28T14:18:03.404Z",
+      "lastCheckAt": "2026-12-31T13:07:25.110Z",
+      "lastSuccessAt": "2026-12-31T13:07:25.110Z",
       "etag": null,
       "lastModified": null,
-      "fingerprint": "4448e67e2db54f2c6b6b0a56c846a4af24dd4d3c68e099261df61e6c12805bf4",
+      "fingerprint": "b08118ed9ad6584e0c80cbe0a08f685e91f4c1f8517e3c09d1762373b26f00d2",
       "seenIds": [
         "a4607d8dd66b8a097d9a9a9fda24ed173899e124f9104e9b7240dcb5a5ed75b4",
         "e789a69b04be1d93054c34ce6eb5f25683fc7f849f3bc7e885f3438001f98e7a",
@@ -4162,13 +4163,14 @@
         "2e0392d3d8cba268550c3a89fc750c3f5dea4296a2345d4dca62a5b3a4c74584",
         "ed1c4a09e9b2e994002ab453314ac91c98c90e5567f6bb48078fbe72792416aa",
         "75c9202b7c46cb2d4ac0c2aa5c855c4316233fdd2a032f55c10201ebbf7f181f",
-        "661d89efcf99ec39f7a84a4bcdaaaafd70b1f545d2e8da91948c803368ec73c9"
+        "661d89efcf99ec39f7a84a4bcdaaaafd70b1f545d2e8da91948c803368ec73c9",
+        "18e6c20cb187ef6405de5aa202af94356f976d385e20298a71a95dd1ab825e60"
       ],
       "itemCount": 287,
       "error": null,
       "baselined": true,
       "intervalHours": 48,
-      "nextCheckAt": "2026-12-30T14:18:03.404Z"
+      "nextCheckAt": "2027-01-02T13:07:25.110Z"
     }
   }
 }
